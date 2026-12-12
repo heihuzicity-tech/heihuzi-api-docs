@@ -1,0 +1,67 @@
+---
+title: "GPT-6.3 Astra"
+description: "GPT-6.3 Astra 的 Responses 地址、认证、推理强度、Codex 使用方法和实测范围。"
+---
+
+## 模型与权限
+
+完整调用 ID 是 `gpt-6.3-astra`。使用具有该模型权限的 ChatGPT 分组 API Key，先通过 [Models](/cn/models) 查询可见模型。
+
+## 地址与认证
+
+请求地址为 `POST https://code.heihuzi.ai/v1/responses`。请求头使用 `Content-Type: application/json` 和 `Authorization: Bearer <便利店 API Key>`。
+
+## 完整请求
+
+下面是 2026-12-12 在正式 API 实际发送并验证成功的完整请求 JSON：
+
+```json
+{
+  "model": "gpt-6.3-astra",
+  "input": [{"role": "user", "content": "一个三位数，各位数字之和是 15，百位比个位大 3，十位是个位的 2 倍。这个数是多少？只回答数字。"}],
+  "reasoning": {"effort": "low"}
+}
+```
+
+从 `output[]` 的 `message.content[]` 中读取 `type: output_text` 对应的 `text`。此请求成功时回答为 `663`，`status` 为 `completed`，`model` 为 `gpt-6.3-astra`。
+
+## 推理强度
+
+通过 `reasoning.effort` 设置。`low`、`medium`、`high`、`xhigh`、`max` 均已分别实测，响应中的 `reasoning.effort` 与请求一致。
+
+强度越高，通常思考越久、输出用量越多。推理时间较长时请使用流式：实测中，超过约 2 分钟的非流式请求会返回 502。
+
+## 在 Codex 中使用
+
+Codex 的模型菜单可选择 Low、Medium、High、Extra high、Max 和 Ultra，默认是 Low；Max 和 Ultra 在「More reasoning」里。
+
+看不到推理强度选项时，先更新模型清单：
+
+- 使用远程模型清单：重启 Codex。
+- 使用本地模型文件：在便利店控制台的「使用密钥」中重新下载 `codex-models.json`，替换原文件后重启 Codex。
+
+## 已实测的使用范围
+
+2026-12-12 的实测结果：
+
+| 场景 | 本站通过的范围 |
+| --- | --- |
+| 流式 | 设置 `stream: true`，收到 `response.completed` 和完整文本 |
+| 图片理解 | PNG 通过 `input_image` Data URL 与 `input_text` 一起输入，正确识别形状、颜色和位置 |
+| 函数调用 | 声明 `add` 函数，模型返回正确的函数名和参数 17、29 |
+| 结构化输出 | `text.format` 使用 `json_schema`、`strict: true`，结果通过解析和字段检查 |
+| 联网搜索 | 声明 `web_search` 工具，实际搜索 1 次并返回带来源链接的回答 |
+
+这些结果只对应所述场景，不代表所有参数组合或官方协议均已在本站验证。
+
+实测中 `max_output_tokens` 没有限制住输出长度，请不要依赖它控制用量。
+
+## 上下文与费用
+
+不超过 272,000 输入 tokens 按普通档计费，超过后整次请求使用长上下文档单价。输入量包含缓存读取和缓存写入，不包含输出。
+
+完整口径见 [GPT 上下文计费](/cn/models#gpt-上下文计费)，具体价格见[模型广场](https://code.heihuzi.ai/ai-models/gpt-6.3-astra)和实际用量明细。
+
+## 官方协议参考
+
+使用 OpenAI [Responses 接口](https://developers.openai.com/api/reference/resources/responses/methods/create)。图片、工具和 JSON 格式分别参考[图片输入](https://developers.openai.com/api/docs/guides/images-vision)、[函数调用](https://developers.openai.com/api/docs/guides/function-calling)和[结构化输出](https://developers.openai.com/api/docs/guides/structured-outputs)。
