@@ -24,6 +24,7 @@
             "group": "OpenAI API 调用",
             "pages": [
               "cn/api-reference/responses",
+              "cn/api-reference/gpt-6-3-astra",
               "cn/api-reference/gpt-6-2",
               "cn/api-reference/chat-completions",
               "cn/models"

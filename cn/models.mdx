@@ -76,8 +76,9 @@ Gemini 格式的 `/v1beta/models` 会列出更多模型，但列出的模型不�
 
 DeepSeek Key 的 `/v1/models` 本次返回 `deepseek-flash` 与 `deepseek-v4-pro`；Flash 的三种协议普通文本已通过。Flash 的流式、JSON、工具闭环及图片输入范围见 [DeepSeek 接入](/cn/api-reference/deepseek/index)。模型列表不会自动证明每种参数或协议组合均受支持。
 
-## GPT-6.2 与 Gemini 系列
+## GPT-6.3、GPT-6.2 与 Gemini 系列
 
+- `gpt-6.3-astra`：使用 ChatGPT 分组 Key，见 [GPT-6.3 接入](/cn/api-reference/gpt-6-3-astra)。
 - `gpt-6.2-astra`、`gpt-6.2-sol`：使用 ChatGPT 分组 Key，见 [GPT-6.2 接入](/cn/api-reference/gpt-6-2)。
 - `gemini-3.8-flash`、`gemini-4-argon`、`gemini-4-carbon`、`gemini-4-hydrogen`：使用 Gemini 分组 Key，见 [Gemini 系列接入](/cn/api-reference/gemini)。
 
@@ -99,6 +100,7 @@ DeepSeek Key 的 `/v1/models` 本次返回 `deepseek-flash` 与 `deepseek-v4-pro
 | `gpt-5.6-sol` | ≤ 272,000 | > 272,000 |
 | `gpt-6.1-terra` | ≤ 272,000 | > 272,000 |
 | `gpt-6.2-astra` | ≤ 272,000 | > 272,000 |
+| `gpt-6.3-astra` | ≤ 272,000 | > 272,000 |
 
 档位输入量 = 未缓存输入 + 缓存读取 + 缓存写入，不包含输出。缓存命中仍计入档位输入量，但命中部分按缓存读取单价收费，不能再次按未缓存输入价重复计算。
 
