@@ -4,7 +4,7 @@ description: "在请求里附带参考图修改或融合图片：单图、两张
 api: "POST /v1beta/models/gemini-nano-banana-2.1:generateContent"
 ---
 
-Nano Banana 2.1 的编辑和生成是同一个接口：在 `parts` 里同时放提示词和参考图即可。验证日期：**2026-10-08**。请使用绑定「Nano Banana 2.1 画图」分组的 API Key，并设置环境变量 `HEIHUZI_API_KEY`。
+Nano Banana 2.1 的编辑和生成是同一个接口：在 `parts` 里同时放提示词和参考图即可。验证日期：**2026-10-08**。请使用绑定「Nano Banana 画图」分组的 API Key，并设置环境变量 `HEIHUZI_API_KEY`。
 
 参考图以 base64 写在 `inlineData` 里，`mimeType` 填图片的实际格式（本页验证了 `image/png` 和 `image/jpeg`）。
 

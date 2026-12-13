@@ -8,7 +8,7 @@ Nano Banana 2.1 是谷歌的图片模型，模型 ID 为 `gemini-nano-banana-2.1
 
 旧模型 ID `gemini-3.1-flash-image` 仍可调用，会自动转到 Nano Banana 2.1：实测用旧 ID 请求，响应里的 `modelVersion` 为 `gemini-nano-banana-2.1`，按 2.1 计费。新接入请直接使用 `gemini-nano-banana-2.1`。
 
-请使用绑定「Nano Banana 2.1 画图」分组的 API Key。这个分组不支持 OpenAI Images 接口：用 `/v1/images/generations` 请求本模型实测返回 404（`Images API is not supported for this platform`），请按本页使用原生接口。
+请使用绑定「Nano Banana 画图」分组的 API Key。这个分组不支持 OpenAI Images 接口：用 `/v1/images/generations` 请求本模型实测返回 404（`Images API is not supported for this platform`），请按本页使用原生接口。
 
 <RequestExample>
 ```bash

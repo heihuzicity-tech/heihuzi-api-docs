@@ -1,0 +1,107 @@
+---
+title: "Nano Banana 3 图像生成与编辑"
+description: "用 Gemini 原生 API 生成 1K、2K、4K 图片，按参考图改色、流式接收或双图放大。"
+api: "POST /v1beta/models/gemini-nano-banana-3:generateContent"
+---
+
+在「Nano Banana 画图」分组使用 `gemini-nano-banana-3`。示例使用 `x-goog-api-key` 鉴权，请将 Key 放进环境变量 `HEIHUZI_API_KEY`。费用见[分辨率与计费](/cn/user-guide/nano-banana-3)。
+
+| 用途 | POST 地址 |
+| --- | --- |
+| 文生图、参考图编辑、双图放大 | `https://code.heihuzi.ai/v1beta/models/gemini-nano-banana-3:generateContent` |
+| 流式接收 1K 图片 | `https://code.heihuzi.ai/v1beta/models/gemini-nano-banana-3:streamGenerateContent?alt=sse` |
+
+## 先选一项任务
+
+下表记录 2026 年 12 月 13 日的正式站结果。每条命令各发一次付费请求。使用 Python 3 和 `requests`，把下方代码保存为 `banana_native.py`。同名文件会被覆盖，请使用单独的目录。
+
+| 命令 | 输入 | 实测结果 |
+| --- | --- | --- |
+| `python3 banana_native.py draw` | 文字 | `draw-1.jpg`，橙色帆船，1024 × 1024 |
+| `python3 banana_native.py edit` | 前一步的 `draw-1.jpg` 和修改要求 | `edit-1.jpg`，紫色船帆，1024 × 1024 |
+| `python3 banana_native.py upscale` | 上述两张 JPEG，按顺序传入 | 两张 2048 × 2048 图片，第一张橙帆，第二张紫帆 |
+| `python3 banana_native.py stream` | 文字 | 从事件流提取一张 1024 × 1024 图片 |
+| `python3 banana_native.py 2k` | 文字 | 一张 2048 × 2048 图片 |
+| `python3 banana_native.py 4k` | 文字 | 一张 4096 × 4096 图片 |
+
+## 如何组织请求
+
+- 文生图把提示词放进 `contents[].parts[].text`。本例的 `generationConfig.responseModalities` 为 `["IMAGE"]`，`imageConfig.aspectRatio` 为 `1:1`，`imageConfig.imageSize` 取 `1K`、`2K` 或 `4K`。
+- 编辑时先放一张 `inlineData` 参考图，再放文字。图片的 `data` 是文件内容的 Base64 编码，示例中的 `mimeType` 为 `image/jpeg`。
+- 放大时只传两张图片，将 `imageConfig.task` 设为 `UPSCALE`、`imageConfig.imageSize` 设为 `2K`。逐项读取结果，保存两张成图。
+- 流式示例读取以 `data:` 开头的事件，从 `candidates[].content.parts[].inlineData.data` 取图。收到事件后仍需检查图片是否完整。
+
+## Python 示例
+
+```python
+import base64
+import json
+import os
+import sys
+from pathlib import Path
+
+import requests
+
+mode = sys.argv[1] if len(sys.argv) == 2 else ""
+sizes = {"draw": "1K", "edit": "1K", "stream": "1K", "2k": "2K",
+         "4k": "4K", "upscale": "2K"}
+if mode not in sizes:
+    raise SystemExit("请选择 draw、edit、stream、2k、4k 或 upscale")
+model = "gemini-nano-banana-3"
+key = os.environ["HEIHUZI_API_KEY"]
+headers = {"x-goog-api-key": key}
+path = f"/v1beta/models/{model}:generateContent"
+image = {"imageSize": sizes[mode]}
+config = {"imageConfig": image, "responseModalities": ["IMAGE"]}
+body = {"generationConfig": config}
+quality = "保留材质和细节，颜色过渡自然，避免噪点、色斑、断层、马赛克、压缩伪影、涂抹、模糊和过度锐化。"
+prompt = "画一艘橙色帆船，碧蓝的海面，晴朗的天空，彩色插画。" + quality
+
+def reference(file):
+    data = Path(file).read_bytes()
+    mime = "image/jpeg"
+    return {"inlineData": {"mimeType": mime, "data": base64.b64encode(data).decode()}}
+
+if mode == "upscale":
+    image["task"] = "UPSCALE"
+    parts = [reference("draw-1.jpg"), reference("edit-1.jpg")]
+else:
+    image["aspectRatio"] = "1:1"
+    config["thinkingConfig"] = {"thinkingLevel": "minimal"}
+    parts = [{"text": prompt}]
+    if mode == "edit":
+        parts = [reference("draw-1.jpg"), {"text": "保留构图，把帆改成紫色。" + quality}]
+
+body["contents"] = [{"role": "user", "parts": parts}]
+if mode == "stream":
+    path = f"/v1beta/models/{model}:streamGenerateContent?alt=sse"
+
+with requests.post("https://code.heihuzi.ai" + path, headers=headers, json=body,
+                   stream=mode == "stream", timeout=300, allow_redirects=False) as res:
+    res.raise_for_status()
+    if mode == "stream":
+        frames = [json.loads(line[5:]) for line in res.iter_lines()
+                  if line.startswith(b"data:") and line[5:].lstrip().startswith(b"{")]
+    else:
+        frames = [res.json()]
+
+images = []
+for frame in frames:
+    for candidate in frame.get("candidates", []):
+        for part in candidate.get("content", {}).get("parts", []):
+            if "inlineData" in part and not part.get("thought"):
+                images.append(part["inlineData"]["data"])
+if not images:
+    raise RuntimeError("没有收到图片，请先核对用量记录。")
+for i, data in enumerate(images, 1):
+    content = base64.b64decode(data, validate=True)
+    file = Path(f"{mode}-{i}.jpg")
+    if not content.startswith(b"\xff\xd8"):
+        raise ValueError("图片格式与示例不同，请按实际格式保存。")
+    file.write_bytes(content)
+    print(file)
+```
+
+## 排查问题
+
+先核对[模型列表](/cn/models)和 Key 的分组权限。需要固定画面比例时，请直接使用本页的原生接口。双图放大前，确认两份输入文件都存在。遇到限流或超时，请先检查用量和已返回的文件，详见[图片常见问题](/cn/faqs/images)。
