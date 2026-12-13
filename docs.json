@@ -79,6 +79,12 @@
             ]
           },
           {
+            "group": "Nano Banana 3",
+            "pages": [
+              "cn/api-reference/images/nano-banana-3/generation"
+            ]
+          },
+          {
             "group": "Nano Banana 2.1",
             "pages": [
               "cn/api-reference/images/nano-banana-2/generation",
@@ -139,6 +145,7 @@
             "group": "图像生成",
             "pages": [
               "cn/user-guide/gpt-image-2",
+              "cn/user-guide/nano-banana-3",
               "cn/user-guide/nano-banana-2",
               "cn/user-guide/image-edits"
             ]

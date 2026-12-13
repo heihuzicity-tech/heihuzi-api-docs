@@ -23,9 +23,21 @@ description: "图片权限、流式预览、编辑输入和异步接口的实测
 
 本次 Flare、Sunburst 的 PNG 和 WebP 透明组合均检查到 alpha 通道中的透明像素。按[已测参数组合](/cn/api-reference/images/gpt-image-2.5/generation)填写，并保存 base64 解码后的原文件。
 
+## 香蕉 3 为什么比每张图片的价格多扣了一点？
+
+提示词、参考图、文字输出和思考按用量另计。两张图分别放大时还会收两张图片费。见[逐项算例](/cn/user-guide/nano-banana-3)。
+
+## 香蕉 3 放大两张图，为什么只保存了一张？
+
+请遍历返回的所有 `parts`，把每份图片数据分别解码并使用不同文件名。参见[双图放大示例](/cn/api-reference/images/nano-banana-3/generation)。
+
+## 怎样指定正方形画面？
+
+使用 [Gemini 原生接口](/cn/api-reference/images/nano-banana-3/generation)，将 `generationConfig.imageConfig.aspectRatio` 设为 `1:1`。本次 1K、2K 和 4K 文生图都返回了正方形图片。
+
 ## Nano Banana 2.1 用 `/v1/images/generations` 为什么返回 404？
 
-2026-10-08 用「Nano Banana 2.1 画图」分组 Key 请求 `/v1/images/generations`，模型填 `gemini-nano-banana-2.1` 或旧 ID `gemini-3.1-flash-image` 都返回 404：`Images API is not supported for this platform`。Nano Banana 2.1 使用 Gemini 原生接口，见 [Nano Banana 2.1 图像生成](/cn/api-reference/images/nano-banana-2/generation)。
+2026-10-08 用「Nano Banana 画图」分组 Key 请求 `/v1/images/generations`，模型填 `gemini-nano-banana-2.1` 或旧 ID `gemini-3.1-flash-image` 都返回 404：`Images API is not supported for this platform`。Nano Banana 2.1 使用 Gemini 原生接口，见 [Nano Banana 2.1 图像生成](/cn/api-reference/images/nano-banana-2/generation)。
 
 ## Nano Banana 2.1 返回什么格式、多大尺寸？
 
