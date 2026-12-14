@@ -30,6 +30,10 @@ URL 参数测试使用无效占位值，同时提供有效请求头，仍返回 
 
 排查时保留状态码、`error.type` / `error.message`、响应头 `X-Client-Request-Id` 和请求时间。分享排查信息前删除真实 Key。
 
+## HappyWan 视频 Key
+
+[HappyWan 视频](/cn/api-reference/videos/happywan/create)使用 `Authorization: Bearer` 加已开通该型号的 Key。创建时还需发送 `X-DashScope-Async: enable`。请保存任务号，并用创建时的同一把 Key [查询成片](/cn/api-reference/videos/happywan/query)。更换 Key 后查询原任务会返回 404。
+
 ## Nano Banana 3 Key
 
 使用有「Nano Banana 画图」分组权限的 Key。2026-12-13 实测用 `x-goog-api-key` 调用 [Nano Banana 3 原生接口](/cn/api-reference/images/nano-banana-3/generation)，用 `Authorization: Bearer` 查询模型列表。
