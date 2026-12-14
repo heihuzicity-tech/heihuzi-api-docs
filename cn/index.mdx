@@ -23,6 +23,8 @@ API 地址：**`https://code.heihuzi.ai`**。文档验证日期：**2026-09-10**
 | Nano Banana 2.1 生成、编辑 | `POST /v1beta/models/gemini-nano-banana-2.1:generateContent` |
 | MiniMax 视频生成 | `POST /v2/video_generation` |
 | Seedance 视频生成 | `POST /api/v3/contents/generations/tasks` |
+| [HappyWan 视频生成](/cn/api-reference/videos/happywan/create) | `POST /api/v1/services/aigc/video-generation/video-synthesis` |
+| [HappyWan 查询任务](/cn/api-reference/videos/happywan/query) | `GET /api/v1/tasks/{task_id}` |
 | 豆包语音配音 | `POST /api/v3/tts/create` |
 | 豆包语音识别 | `POST /api/v3/auc/bigmodel/submit`、`/query` |
 
@@ -45,6 +47,10 @@ API 地址：**`https://code.heihuzi.ai`**。文档验证日期：**2026-09-10**
 ## Seedance 视频
 
 [Seedance 视频](/cn/api-reference/videos/seedance/create)（Seedance 2.0、2.0 Fast、2.0 mini、2.5）提供创建、查询和删除任务三个接口，支持文生视频、首帧、首尾帧、参考图和参考视频，按实际用量计费。
+
+## HappyWan 视频
+
+[创建任务](/cn/api-reference/videos/happywan/create)时，用 `model` 选择标准版、优速版或经济版。三版共用[查询任务](/cn/api-reference/videos/happywan/query)接口。
 
 ## 豆包语音
 

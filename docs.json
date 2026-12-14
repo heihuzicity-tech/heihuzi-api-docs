@@ -110,6 +110,13 @@
             ]
           },
           {
+            "group": "HappyWan 视频",
+            "pages": [
+              "cn/api-reference/videos/happywan/create",
+              "cn/api-reference/videos/happywan/query"
+            ]
+          },
+          {
             "group": "豆包语音",
             "pages": [
               "cn/api-reference/audio/tts/create",

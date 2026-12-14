@@ -27,6 +27,40 @@ curl --fail-with-body --silent --show-error --max-time 600 \
 | Messages | `claude-sonnet-5`、`claude-opus-5`、`claude-haiku-4-5-20251001` |
 | Images 生成、编辑 | `gpt-image-2.5-flare`、`gpt-image-2.5-sunburst`、`gpt-image-2`；2026-11-07 新增 `gpt-image-2.6-flare`、`gpt-image-2.6-sunburst` |
 
+## HappyWan 视频 Key
+
+使用已开通 HappyWan 的 Key 查询 `GET /v1/models`，从 `data[].id` 选择型号。三个版本共用[创建任务](/cn/api-reference/videos/happywan/create)和[查询任务](/cn/api-reference/videos/happywan/query)接口。
+
+| `id` | `display_name` |
+| --- | --- |
+| `happywan` | HappyWan 标准版 |
+| `happywan-prime` | HappyWan 优速版 |
+| `happywan-economy` | HappyWan 经济版 |
+
+`HEIHUZI_BASE_URL` 填服务根地址，`HEIHUZI_API_KEY` 填视频 Key。只查一个型号时，把表里的 ID 填入 `MODEL_ID`。
+
+<Expandable title="查询列表">
+
+```bash 查询列表
+curl --fail-with-body --silent --show-error \
+  --request GET \
+  --url "$HEIHUZI_BASE_URL/v1/models" \
+  --header "Authorization: Bearer $HEIHUZI_API_KEY"
+```
+
+</Expandable>
+
+<Expandable title="查询单个型号">
+
+```bash 查询单个型号
+curl --fail-with-body --silent --show-error \
+  --request GET \
+  --url "$HEIHUZI_BASE_URL/v1/models/$MODEL_ID" \
+  --header "Authorization: Bearer $HEIHUZI_API_KEY"
+```
+
+</Expandable>
+
 ## 豆包语音 Key
 
 「豆包语音｜火山官方」分组的 Key 查询 `/v1/models` 返回 `seed-audio-1.0`（[配音](/cn/api-reference/audio/tts/create)）和 `volc.seedasr.auc`（[语音识别](/cn/api-reference/audio/asr/submit)）。其他分组的 Key 不会列出这两个模型。

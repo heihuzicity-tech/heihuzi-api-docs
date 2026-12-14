@@ -1,0 +1,270 @@
+---
+title: "HappyWan 视频：查询任务"
+description: "凭创建时的 API Key 和任务号查询进度，下载视频或尾帧，核对参考视频与成片各自的计费秒数。"
+api: "GET /api/v1/tasks/{task_id}"
+---
+
+用[创建任务](/cn/api-reference/videos/happywan/create)时的 API Key 查询进度。三个型号共用 `GET /api/v1/tasks/{task_id}`，查询时无需再次填写 `model`。
+
+<RequestExample>
+```bash 查询任务
+curl --fail-with-body --silent --show-error \
+  --request GET \
+  --url "$HEIHUZI_BASE_URL/api/v1/tasks/$TASK_ID" \
+  --header "Authorization: Bearer $HEIHUZI_API_KEY"
+```
+</RequestExample>
+
+沿用创建时的 `HEIHUZI_BASE_URL` 和 `HEIHUZI_API_KEY`，把创建响应的 `output.task_id` 填入 `TASK_ID`。即使两把 Key 属于同一个用户，换一把查这条任务也会返回 404。
+
+## 路径参数
+
+<ParamField path="task_id" type="string" required>
+路径中的 `task_id` 填创建时返回的任务号，包含开头的 `hw-`。不要填 `request_id`。
+</ParamField>
+
+## 判断是否出片
+
+读取 `output.task_status`。每隔几秒查询一次同一任务，避免重复提交创建请求。
+
+| 状态 | 含义 | 下一步 |
+| --- | --- | --- |
+| `PENDING` | 已受理，等待处理 | 保存任务号，稍后再查 |
+| `RUNNING` | 正在生成 | 继续查询原任务 |
+| `SUCCEEDED` | 成片已就绪 | 读取 `output.video_url` 并保存文件 |
+
+收到其他状态时，请保留任务号和返回内容供排查，不要自动重新下单。
+
+下方是同一条标准版任务出片前的两次查询结果。此时还没有视频地址。
+
+<Expandable title="等待处理">
+
+```json 等待处理
+{
+  "model": "happywan",
+  "output": {
+    "task_id": "hw-…",
+    "task_status": "PENDING"
+  },
+  "request_id": "…"
+}
+```
+
+</Expandable>
+
+<Expandable title="生成中">
+
+```json 生成中
+{
+  "model": "happywan",
+  "output": {
+    "scheduled_time": "2026-12-14 17:47:04.844",
+    "submit_time": "2026-12-14 17:47:04.785",
+    "task_id": "hw-…",
+    "task_status": "RUNNING"
+  },
+  "request_id": "…"
+}
+```
+
+</Expandable>
+
+## 响应
+
+<ResponseExample>
+```json
+{
+  "model": "happywan",
+  "output": {
+    "end_time": "2026-12-14 17:49:16.566",
+    "orig_prompt": "固定机位，中景。一名穿蓝色围裙的成年面包师双手抛起圆形面饼，面饼旋转后落回手中，面粉轻轻扬起，能听到接住面饼的轻响。",
+    "output_format": "mp4",
+    "scheduled_time": "2026-12-14 17:47:04.844",
+    "submit_time": "2026-12-14 17:47:04.785",
+    "task_id": "hw-…",
+    "task_status": "SUCCEEDED",
+    "video_url": "https://…"
+  },
+  "request_id": "…",
+  "usage": {
+    "SR": 480,
+    "duration": 2,
+    "fps": 24,
+    "input_video_duration": 0,
+    "output_video_duration": 2,
+    "ratio": "16:9",
+    "video_count": 1
+  }
+}
+```
+</ResponseExample>
+
+`model` 是创建时选用的型号。任务成功后，`output.orig_prompt` 返回原始提示词，`output.output_format` 给出文件格式，`output.video_url` 是视频下载地址。示例中的请求号、任务号和下载地址已隐藏。
+
+标准版和优速版还可能返回提交、调度和完成时间，分别为 `output.submit_time`、`output.scheduled_time` 和 `output.end_time`。处理经济版响应时，不要把这些时间和 `usage.SR`、`usage.fps`、`usage.ratio` 设为必填项。
+
+### 下载视频
+
+`VIDEO_URL` 填成功响应中的 `output.video_url`，`VIDEO_FILE` 填要保存的文件名，扩展名使用 `output.output_format`。下载链接请及时使用，不要附带便利店 API Key。
+
+```bash
+curl --fail --silent --show-error --location \
+  --url "$VIDEO_URL" \
+  --output "$VIDEO_FILE"
+```
+
+### 获取独立尾帧
+
+创建时使用 `return_last_frame=true` 的首尾帧示例还会返回 `output.last_frame_url`。把返回的地址填入 `OUTPUT_LAST_FRAME_URL`，运行下面的命令即可将 JPEG 尾帧保存为 `last-frame.jpg`。
+
+```bash
+curl --fail --silent --show-error --location \
+  --url "$OUTPUT_LAST_FRAME_URL" \
+  --output last-frame.jpg
+```
+
+下面是标准版首尾帧示例的成功响应。`video_url` 和 `last_frame_url` 分别指向 MOV 视频和 JPEG 图片。
+
+```json 首尾帧任务
+{
+  "model": "happywan",
+  "output": {
+    "end_time": "2026-12-14 18:07:40.598",
+    "last_frame_url": "https://…",
+    "orig_prompt": "从首帧平滑过渡到尾帧。夕阳下，舞者起身转体，红绸划出一道弧线，镜头保持稳定。",
+    "output_format": "mov",
+    "scheduled_time": "2026-12-14 17:57:38.498",
+    "submit_time": "2026-12-14 17:57:38.437",
+    "task_id": "hw-…",
+    "task_status": "SUCCEEDED",
+    "video_url": "https://…"
+  },
+  "request_id": "…",
+  "usage": {
+    "SR": 720,
+    "duration": 2,
+    "fps": 24,
+    "input_video_duration": 0,
+    "output_video_duration": 2,
+    "ratio": "427:240",
+    "video_count": 1
+  }
+}
+```
+
+## 核对用量
+
+| 字段 | 如何读取 |
+| --- | --- |
+| `usage.input_video_duration` | 计入用量的参考视频秒数。纯文字、图片和音频示例为 0。 |
+| `usage.output_video_duration` | 输出视频计费秒数，可能有小数。请用这个字段计算费用，播放器显示的时长可能略有差别。 |
+| `usage.duration` | 输入视频秒数与输出视频秒数之和。仅在没有输入视频时与输出秒数相同。 |
+| `usage.video_count` | 成片数量。本页每个任务返回 1 条。 |
+| `usage.SR`、`usage.fps`、`usage.ratio` | 有返回时分别表示清晰度档位、帧率和画幅比例。`SR` 使用数字，例如 `720`。 |
+
+带参考视频时，按输入和输出各自的秒价分别计算。优速版的两种秒价不同，直接用 `usage.duration` 乘输出秒价会多算。算例见[创建任务的计费说明](/cn/api-reference/videos/happywan/create#计费)。
+
+### 同样是 4 秒输入，怎么看结果
+
+- **经济版参考视频**生成 4 秒，合计用量 8 秒。下载文件只包含生成的 4 秒。
+- **优速版向后续写**新增 2 秒，合计用量 6 秒。返回的文件从原片结尾接着演。
+- **优速版编辑**用智能时长返回 3.8 秒，合计用量 7.8 秒。视频流长 3.875 秒，480P 这次按 `4 × 0.27 + 3.8 × 0.45` 结算，扣 2.79 余额。
+
+<Expandable title="经济版参考视频">
+
+```json 经济版参考视频
+{
+  "model": "happywan-economy",
+  "output": {
+    "orig_prompt": "参考视频1中舞者的转身和挥绸动作，把场景换成清晨的海滩。红绸在空中画出圆弧，海浪声由远及近，镜头跟随舞者平移。",
+    "output_format": "mp4",
+    "task_id": "hw-…",
+    "task_status": "SUCCEEDED",
+    "video_url": "https://…"
+  },
+  "request_id": "…",
+  "usage": {
+    "duration": 8,
+    "input_video_duration": 4,
+    "output_video_duration": 4,
+    "video_count": 1
+  }
+}
+```
+
+</Expandable>
+
+<Expandable title="优速版续写">
+
+```json 优速版续写
+{
+  "model": "happywan-prime",
+  "output": {
+    "end_time": "2026-12-14 19:14:06.434",
+    "orig_prompt": "将视频1向后延长。舞者顺势向前迈出一步，举起右臂，红绸在头顶画圆。保留夕阳和原来的服装。",
+    "output_format": "mp4",
+    "scheduled_time": "2026-12-14 19:13:21.872",
+    "submit_time": "2026-12-14 19:13:21.783",
+    "task_id": "hw-…",
+    "task_status": "SUCCEEDED",
+    "video_url": "https://…"
+  },
+  "request_id": "…",
+  "usage": {
+    "SR": 480,
+    "duration": 6,
+    "fps": 24,
+    "input_video_duration": 4,
+    "output_video_duration": 2,
+    "ratio": "427:240",
+    "video_count": 1
+  }
+}
+```
+
+</Expandable>
+
+<Expandable title="优速版编辑">
+
+```json 优速版编辑
+{
+  "model": "happywan-prime",
+  "output": {
+    "end_time": "2026-12-14 19:15:27.039",
+    "orig_prompt": "把视频1里的红色绸带改成明亮的宝蓝色，保留原来的人物、动作、夕阳和场地，镜头不变。",
+    "output_format": "mp4",
+    "scheduled_time": "2026-12-14 19:14:40.334",
+    "submit_time": "2026-12-14 19:14:40.269",
+    "task_id": "hw-…",
+    "task_status": "SUCCEEDED",
+    "video_url": "https://…"
+  },
+  "request_id": "…",
+  "usage": {
+    "SR": 480,
+    "duration": 7.8,
+    "fps": 24,
+    "input_video_duration": 4,
+    "output_video_duration": 3.8,
+    "ratio": "427:240",
+    "video_count": 1
+  }
+}
+```
+
+</Expandable>
+
+## 错误响应
+
+| HTTP 状态码 | `code` | 处理方法 |
+| --- | --- | --- |
+| 401 | `InvalidApiKey` | 检查是否使用了 `Authorization: Bearer` 请求头和有效的 API Key。 |
+| 404 | `TaskNotFound` | 核对任务号是否完整，并确认正在使用创建任务的那一把 Key。 |
+
+```json
+{
+  "code": "TaskNotFound",
+  "message": "任务不存在。",
+  "request_id": "…"
+}
+```
