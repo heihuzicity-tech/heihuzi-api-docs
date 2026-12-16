@@ -31,7 +31,7 @@ description: "本轮真实验证通过的模型、参数组合和完成条件。
 
 - 三种接口都通过了同一轮返回两个函数调用、倒序回传两个结果的测试。第一轮分别测了普通和流式，第二轮使用普通请求。参见[工具调用](/cn/api-reference/deepseek/tools)。
 - 图像输入配合客户端函数工具，实测完成了 Chrome 页面内的点击、输入和读数。测试范围见[图片理解](/cn/api-reference/deepseek/vision)。
-- 关闭思考的示例见 [Chat Completions](/cn/api-reference/deepseek/chat-completions) 和 [Messages](/cn/api-reference/deepseek/messages)。
+- 关闭思考的示例见 [Chat Completions](/cn/api-reference/deepseek/chat-completions)、[Responses](/cn/api-reference/deepseek/responses) 和 [Messages](/cn/api-reference/deepseek/messages)。
 
 ## 联网搜索
 
@@ -53,6 +53,6 @@ Responses 多轮通过客户端回传完整历史完成。工具调用保留第�
 
 ## 三个容易混用的功能
 
-- **指定前缀续写**用 [Chat Completions](/cn/api-reference/deepseek/chat-completions)，客户端把模型返回的后半段接在原有开头之后。
-- **短视频画面理解**用 [Chat Completions 的短视频示例](/cn/api-reference/deepseek/vision)。请按示例发送 MP4 数据。
+- **指定前缀续写**时，[Chat Completions](/cn/api-reference/deepseek/chat-completions) 用 `prefix`，[Responses](/cn/api-reference/deepseek/responses) 用 `partial`。客户端把返回的后半段接到原有开头之后。
+- **短视频画面理解**支持 [Chat Completions 和 Responses 两种写法](/cn/api-reference/deepseek/vision)。前者用 `video_url` 对象，后者在 `input_video` 中用 `video_url` 字符串。
 - **从客户端目录加载工具**用 [Responses 的按需加载示例](/cn/api-reference/deepseek/tools)，查找工具和执行工具各有自己的调用 ID。

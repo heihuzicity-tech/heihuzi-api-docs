@@ -1,6 +1,6 @@
 ---
 title: "DeepSeek Responses"
-description: "普通响应、无状态多轮上下文和 SSE 完成处理。"
+description: "关闭思考、按前缀续写、短视频输入、多轮上下文和流式输出。"
 api: "POST /v1/responses"
 ---
 
@@ -13,11 +13,15 @@ api: "POST /v1/responses"
 </ParamField>
 
 <ParamField body="input" type="string | object[]" required>
-单轮可传字符串，多轮传完整消息及输出条目。工具回传使用 `function_call_output`，图片使用 `input_image`。
+单轮可传字符串，多轮传完整消息及输出条目。工具回传使用 `function_call_output`，图片使用 `input_image`，短视频使用 `input_video`。在最后一条助手消息中设置 `partial: true` 可从已有文字继续写。
+</ParamField>
+
+<ParamField body="reasoning" type="object">
+传入 `{"effort": "none"}` 可关闭思考。本页的普通、流式和前缀续写请求均验证了关闭效果。
 </ParamField>
 
 <ParamField body="max_output_tokens" type="integer">
-成功示例使用 `1024`。Flash 另以 `32` 验证长输出截断，状态为 `incomplete`、原因为 `max_output_tokens`，输出 token 为 32。
+多轮示例使用 `1024`，续写示例使用 `512`。Flash 另以 `32` 验证长输出截断，状态为 `incomplete`、原因为 `max_output_tokens`，输出 token 为 32。
 </ParamField>
 
 <ParamField body="stream" type="boolean">
@@ -75,7 +79,55 @@ assert completed and answer.strip() == '42'
 
 [并行工具调用](/cn/api-reference/deepseek/tools)示例用不同的 `call_id` 关联每个结果。[联网搜索](/cn/api-reference/deepseek/web-search)会返回网页引用和搜索用量。使用截图配合客户端工具时，参见[图片理解](/cn/api-reference/deepseek/vision)。
 
-如果需要关闭思考，请使用 [Chat Completions](/cn/api-reference/deepseek/chat-completions) 或 [Messages](/cn/api-reference/deepseek/messages) 页中实测的写法。
+## 关闭思考
+
+将 `reasoning` 设为 `{"effort": "none"}`，模型会直接给出答案。以下请求只返回 `71`，输出中没有 `reasoning` 条目。按上面的流式示例读取时也可以传入同一设置。
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(api_key=os.environ["HEIHUZI_API_KEY"], base_url="https://code.heihuzi.ai/v1", timeout=120.0, max_retries=0)
+result = client.responses.create(
+    model="deepseek-flash",
+    input="A basket starts with 35 apples. Add 58 and take away 22. Reply with only the final number.",
+    reasoning={"effort": "none"}, max_output_tokens=1024,
+)
+assert result.status == "completed"
+assert not any(item.type == "reasoning" for item in result.output)
+assert result.output_text.strip() == "71"
+print(result.output_text)
+```
+
+## 从已有前缀续写
+
+把已经写好的开头放在最后一条 `assistant` 消息中，并设置 `partial: true`。模型只返回剩余文字。下面的请求返回 `687}`，把它接到原文后就能解析出完整的 JSON。使用 Chat Completions 时请看[对应的 prefix 示例](/cn/api-reference/deepseek/chat-completions)。
+
+```python
+import json, os
+from openai import OpenAI
+
+client = OpenAI(api_key=os.environ["HEIHUZI_API_KEY"], base_url="https://code.heihuzi.ai/v1", timeout=120.0, max_retries=0)
+prefix = '{"color":"indigo","qty":'
+result = client.responses.create(
+    model="deepseek-flash",
+    input=[
+        {"role": "user", "content": 'Output exactly the following JSON, without any formatting or explanation: {"color":"indigo","qty":687}'},
+        {"role": "assistant", "content": prefix, "partial": True},
+    ],
+    reasoning={"effort": "none"}, max_output_tokens=512,
+)
+assert result.status == "completed"
+assert not any(item.type == "reasoning" for item in result.output)
+assert result.output_text.strip() == "687}"
+value = json.loads(prefix + result.output_text)
+assert value == {"color": "indigo", "qty": 687}
+print(value)
+```
+
+## 输入短视频
+
+在用户消息的 `content` 列表里放入 `input_video` 和 `input_text`。视频内容通过 `video_url` 传入 Base64 编码的 MP4。参见[完整的短视频示例](/cn/api-reference/deepseek/vision)。
 
 ## 返回字段
 
