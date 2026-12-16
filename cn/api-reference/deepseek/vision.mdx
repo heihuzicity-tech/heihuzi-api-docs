@@ -1,6 +1,6 @@
 ---
 title: "DeepSeek 图片理解"
-description: "三种接口的单图理解、客户端界面操作和 Chat 短视频理解。"
+description: "三种接口的单图理解、客户端界面操作和两种接口的短视频理解。"
 ---
 
 **2026-12-16 实测，DeepSeek V4.1 Flash（1214 版）**。本页使用 `deepseek-flash`，通过三种协议发送同一张 PNG 参考图，三次均识别出**蓝色杯子**，并收到正常完成标记。
@@ -113,6 +113,48 @@ result = client.chat.completions.create(
 )
 assert result.choices[0].finish_reason == "stop"
 answer = result.choices[0].message.content.lower()
+print(answer)
+assert all(word in answer for word in ["red", "left", "blue", "right"])
+assert answer.index("red") < answer.index("blue") and answer.index("left") < answer.index("right")
+```
+
+## 用 Responses 理解短视频
+
+同一段 8 秒 MP4 也可以用 `/v1/responses` 发送。把 Base64 数据直接写入 `video_url` 字符串。`fps` 控制每秒抽取的画面数，可以省略。下面用 `4` 测试，实际输入 token 多于省略该字段时。抽帧越密，处理同一段视频可能花费更多。
+
+这个示例会用 FFmpeg 生成上面的测试视频。在普通和流式测试中，模型都按顺序识别出左边的红色方块和右边的蓝色方块。
+
+```python
+import base64, os, subprocess, tempfile
+from pathlib import Path
+from openai import OpenAI
+
+with tempfile.TemporaryDirectory() as folder:
+    clip = Path(folder) / "sample.mp4"
+    filters = (
+        "drawbox=x=15:y=75:w=140:h=150:color=red:t=fill:enable='lt(t,4)',"
+        "drawbox=x=245:y=75:w=140:h=150:color=blue:t=fill:enable='gte(t,4)'"
+    )
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+        "color=c=white:size=400x300:r=8:d=8", "-vf", filters,
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(clip),
+    ], check=True)
+    encoded = base64.b64encode(clip.read_bytes()).decode("ascii")
+
+client = OpenAI(api_key=os.environ["HEIHUZI_API_KEY"], base_url="https://code.heihuzi.ai/v1", timeout=120.0, max_retries=0)
+question = "Watch both halves of the video. What color is the rectangle and which side is it on in the first half, then in the second half? If the video is missing, say MISSING. Answer in English in order as two color-location pairs."
+result = client.responses.create(
+    model="deepseek-flash",
+    input=[{"role": "user", "content": [
+        {"type": "input_video", "video_url": "data:video/mp4;base64," + encoded, "fps": 4},
+        {"type": "input_text", "text": question},
+    ]}],
+    reasoning={"effort": "none"}, max_output_tokens=512,
+)
+assert result.status == "completed"
+assert not any(item.type == "reasoning" for item in result.output)
+answer = result.output_text.lower()
 print(answer)
 assert all(word in answer for word in ["red", "left", "blue", "right"])
 assert answer.index("red") < answer.index("blue") and answer.index("left") < answer.index("right")
