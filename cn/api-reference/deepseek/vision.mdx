@@ -1,9 +1,9 @@
 ---
 title: "DeepSeek 图片理解"
-description: "Flash 在三种协议下的单张 PNG 图片识别示例。"
+description: "三种接口的单图理解、客户端界面操作和 Chat 短视频理解。"
 ---
 
-实测日期：**2026-09-19**。本页使用 `deepseek-flash`，通过三种协议发送同一张 PNG 参考图，三次均识别出**蓝色杯子**，并收到正常完成标记。
+**2026-12-16 实测，DeepSeek V4.1 Flash（1214 版）**。本页使用 `deepseek-flash`，通过三种协议发送同一张 PNG 参考图，三次均识别出**蓝色杯子**，并收到正常完成标记。
 
 先下载[参考图 reference.png](/images/reference.png)到代码运行目录。它是一张 1024×1024 的蓝色杯子图片。代码从本地文件编码图片内容，**测试没有把杯子的颜色或物体名称写进问题**。
 
@@ -65,3 +65,55 @@ assert 'blue' in answer.lower() and any((x in answer.lower() for x in ('cup', 'm
 本页通过的组合为 Flash、单张 1024×1024 PNG、base64 编码输入及上述三种协议。请求文本只询问物体和颜色，实际结果识别出蓝色杯子。[官方视觉格式参考](https://api-docs.deepseek.com/zh-cn/guides/vision/)
 
 此接口用于理解图片。生成或编辑图片请使用 [GPT Image 文档](/cn/user-guide/gpt-image-2)。
+
+## 让客户端根据截图操作界面
+
+本次用 `deepseek-flash` 和 [Responses](/cn/api-reference/deepseek/responses) 在隔离的 Chrome 页面上完成了库存查询。客户端负责截图、校验操作并执行，模型根据每一步的新截图决定下一步。
+
+1. 客户端把当前页面截图和任务一起发给模型，并声明点击和输入两个[函数工具](/cn/api-reference/deepseek/tools)。
+2. 模型给出输入框的位置。客户端在指定页面内点击，再回传工具结果和新截图。
+3. 模型依次请求输入商品码 `MAPLE`、点击查询按钮。每次操作后，客户端都回传最新截图。
+4. 模型从最后一张截图读出库存数，结果与页面当次生成的数字一致。
+
+这次验证使用客户端自定义函数。仅发送一张图片不会让模型获得桌面权限。建议只允许操作指定窗口，对提交订单、付款或删除等操作单独确认。关于客户端与权限的分工，可参考 [DeepSeek 自动电脑操作说明](https://api-docs.deepseek.com/zh-cn/guides/computer_use/)。
+
+## 用 Chat Completions 理解短视频
+
+这次验证使用一段 8 秒的 MP4。前 4 秒左边有红色方块，后 4 秒右边有蓝色方块。提示词没有提供颜色或位置。模型按时间顺序答对了两个方块的颜色与位置。
+
+以下脚本需要本机安装带 `libx264` 的 FFmpeg。它在临时目录生成样片，再用 Base64 将视频交给 `deepseek-flash`。此例使用 `/v1/chat/completions`，只验证了这段短视频的画面理解。需要精确判断转场或色彩时，建议另外核对关键帧。
+
+```python
+import base64, os, subprocess, tempfile
+from pathlib import Path
+from openai import OpenAI
+
+with tempfile.TemporaryDirectory() as folder:
+    clip = Path(folder) / "sample.mp4"
+    filters = (
+        "drawbox=x=15:y=75:w=140:h=150:color=red:t=fill:enable='lt(t,4)',"
+        "drawbox=x=245:y=75:w=140:h=150:color=blue:t=fill:enable='gte(t,4)'"
+    )
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+        "color=c=white:size=400x300:r=8:d=8", "-vf", filters,
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(clip),
+    ], check=True)
+    encoded = base64.b64encode(clip.read_bytes()).decode("ascii")
+
+client = OpenAI(api_key=os.environ["HEIHUZI_API_KEY"], base_url="https://code.heihuzi.ai/v1", timeout=120.0, max_retries=0)
+question = "Watch both halves of the video. What color is the rectangle and which side is it on in the first half, then in the second half? If the video is missing, say MISSING. Answer in English in order as two color-location pairs."
+result = client.chat.completions.create(
+    model="deepseek-flash",
+    messages=[{"role": "user", "content": [
+        {"type": "video_url", "video_url": {"url": "data:video/mp4;base64," + encoded}},
+        {"type": "text", "text": question},
+    ]}],
+    reasoning_effort="none", max_tokens=512,
+)
+assert result.choices[0].finish_reason == "stop"
+answer = result.choices[0].message.content.lower()
+print(answer)
+assert all(word in answer for word in ["red", "left", "blue", "right"])
+assert answer.index("red") < answer.index("blue") and answer.index("left") < answer.index("right")
+```

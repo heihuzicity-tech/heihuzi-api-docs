@@ -4,7 +4,7 @@ description: "已实测的 JSON、普通文本和流式调用。"
 api: "POST /v1/chat/completions"
 ---
 
-调用 `POST https://code.heihuzi.ai/v1/chat/completions`。实测日期：**2026-09-19**。先准备[DeepSeek Key 和 SDK](/cn/api-reference/deepseek/index)。
+调用 `POST https://code.heihuzi.ai/v1/chat/completions`。**2026-12-16 实测，DeepSeek V4.1 Flash（1214 版）**。先准备[DeepSeek Key 和 SDK](/cn/api-reference/deepseek/index)。
 
 ## 请求参数
 
@@ -72,10 +72,55 @@ assert answer.strip() == '42' and finish_reason == 'stop'
 assert reasoning, 'No reasoning_content returned'
 ```
 
+## 关闭思考
+
+下面的请求设置 `reasoning_effort="none"`。对同一算术问题做对照时，默认模式返回了思考内容，关闭后只返回答案。这个写法适用于本页的 Chat 接口。
+
+```python
+import os
+from openai import OpenAI
+client = OpenAI(api_key=os.environ["HEIHUZI_API_KEY"], base_url="https://code.heihuzi.ai/v1", timeout=120.0, max_retries=0)
+result = client.chat.completions.create(
+    model="deepseek-flash",
+    messages=[{"role": "user", "content": "35 + 58 - 22 = ? Reply with the number only."}],
+    reasoning_effort="none",
+    max_tokens=1024,
+)
+choice = result.choices[0]
+assert choice.finish_reason == "stop" and choice.message.content.strip() == "71"
+assert not getattr(choice.message, "reasoning_content", None)
+print(choice.message.content)
+```
+
 ## 响应与限制
 
-正文在 `choices[].message.content`，思考内容可能在同级 `reasoning_content`；流式读取对应 `delta`。本次用量返回 `prompt_tokens`、`completion_tokens`、`total_tokens`，没有返回完整缓存及推理细分字段。
+正文在 `choices[].message.content`，思考内容可能在同级 `reasoning_content`，流式读取对应的 `delta`。本次非流式返回了输入、输出和总用量，还可从 `prompt_tokens_details.cached_tokens` 和 `completion_tokens_details.reasoning_tokens` 读取缓存和思考用量。读取可选字段时要判断是否存在。
 
 需要工具时见[完整工具闭环](/cn/api-reference/deepseek/tools)，需要图片时见[图片理解](/cn/api-reference/deepseek/vision)。本页只列出通过实测的请求配置，见[实测范围](/cn/api-reference/deepseek/compatibility)。
 
 格式参考：[DeepSeek Chat Completions](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion)、[JSON Output](https://api-docs.deepseek.com/zh-cn/guides/json_mode/)。本页承诺范围以便利店实测为准。
+
+## 指定开头，让模型续写
+
+把已写好的开头放进最后一条 `assistant` 消息，并给这条消息加上 `prefix: true`。下面示例关闭思考，模型只返回剩下的 `687}`。拼接后再解析 JSON。这个例子使用 Chat Completions。
+
+```python
+import os, json
+from openai import OpenAI
+client = OpenAI(api_key=os.environ["HEIHUZI_API_KEY"], base_url="https://code.heihuzi.ai/v1", timeout=120.0, max_retries=0)
+prefix = '{"color":"indigo","qty":'
+history = [
+    {"role": "user", "content": 'Output exactly the following JSON, without any formatting or explanation: {"color":"indigo","qty":687}'},
+    {"role": "assistant", "content": prefix, "prefix": True},
+]
+result = client.chat.completions.create(
+    model="deepseek-flash",
+    messages=history,
+    reasoning_effort="none",
+    max_tokens=512,
+)
+assert result.choices[0].finish_reason == "stop"
+suffix = result.choices[0].message.content
+assert json.loads(prefix + suffix) == {"color": "indigo", "qty": 687}
+print(suffix)
+```
