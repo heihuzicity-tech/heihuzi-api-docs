@@ -4,18 +4,18 @@ description: "Responses 接口带 web_search 工具，让模型先联网搜索�
 api: "POST /v1/responses"
 ---
 
-实测日期：**2026-11-17**。调用 `POST https://code.heihuzi.ai/v1/responses`，在 `tools` 里加上 `{"type": "web_search"}`，模型就会按问题需要先联网搜索，再结合搜到的网页回答，并在回答里附上来源链接。`deepseek-flash` 和 `deepseek-v4-pro` 的非流式、流式都已实测通过。
+**2026-12-16 实测，DeepSeek V4.1 Flash（1214 版）**。使用 `POST https://code.heihuzi.ai/v1/responses`，在 `tools` 中加入 `{"type": "web_search"}`。模型可以先搜索网页，再结合结果回答并附上来源。
 
-**只有 Responses 接口带 `web_search` 工具时才会真的搜索。** 其他写法不会联网，见本页末尾“不会搜索的写法”。
+**一次请求可能产生多次计费搜索。** 请从返回的 `usage.tool_usage.web_search` 读取实际次数。
 
 ## 请求参数
 
 <ParamField body="model" type="string" required>
-填写 `deepseek-flash` 或 `deepseek-v4-pro`。两个型号都实测搜到了网页并给出来源。
+本页示例使用 `deepseek-flash`。`deepseek-v4-pro` 的普通和流式搜索于 2026-11-17 验证，本文的 1214 版更新只涉及 Flash。
 </ParamField>
 
 <ParamField body="input" type="string | object[]" required>
-你的问题。本页示例在问题里写明“请联网搜索后回答，并附上来源链接”。
+写明需要查询的问题，并要求联网搜索和附上来源链接。
 </ParamField>
 
 <ParamField body="tools" type="object[]" required>
@@ -23,13 +23,9 @@ api: "POST /v1/responses"
 
 | 字段 | 实测取值 | 实际效果 |
 | --- | --- | --- |
-| `max_keyword` | `1` | 每一轮搜索最多用几个搜索词。不设时一轮用了 3 个和 2 个搜索词；设为 `1` 后每轮只用 1 个搜索词，但模型多搜了几轮，总次数不一定变少 |
-| `limit` | `1`、`10` | 每个搜索词最多取回几条网页。同一个问题，`limit=1` 时输入 2258 token、引用 1 条；`limit=10` 时输入 3923 token、引用 3 条 |
-| `user_location` | `{"type": "approximate", "country": "中国", "region": "浙江", "city": "杭州"}` | 告诉模型用户大概在哪里。只问“今天天气怎么样”，模型搜了“杭州今天天气”，回答的是杭州的天气 |
-</ParamField>
-
-<ParamField body="max_tool_calls" type="integer">
-一次请求最多搜几轮。`deepseek-flash` 实测设为 `1` 时只搜了 1 轮；不设时同一个问题搜了 2 轮。一轮里可能带多个搜索词，按搜索词计费，所以它限制的是轮数，不是计费次数。
+| `max_keyword` | `1` | 同一个三城市天气问题，不设置时三轮分别用了 3、2、2 个搜索词，设为 `1` 后三轮各用 1 个搜索词 |
+| `limit` | `1`、`10` | 限制每个搜索词取回的网页数量。固定单个搜索词，`1` 时输入 2220 token、引用 1 条，`10` 时输入 3688 token、引用 4 条 |
+| `user_location` | `{"type": "approximate", "country": "中国", "region": "浙江", "city": "杭州"}` | 问题中没写城市，模型生成的搜索词和回答都包含杭州 |
 </ParamField>
 
 <ParamField body="max_output_tokens" type="integer">
@@ -52,7 +48,7 @@ from openai import OpenAI
 client = OpenAI(api_key=os.environ['HEIHUZI_API_KEY'], base_url='https://code.heihuzi.ai/v1', timeout=180.0, max_retries=0)
 result = client.responses.create(
     model='deepseek-flash',
-    input='DeepSeek 在 2026 年 11 月 13 日发布了什么 API 更新？请联网搜索后用两句话回答，并附上来源链接。',
+    input='请联网搜索 DeepSeek 在 2026 年 12 月 14 日更新的 Flash 模型，给出带日期后缀的版本名和来源链接。',
     tools=[{'type': 'web_search'}],
     max_output_tokens=2048,
 )
@@ -61,19 +57,22 @@ searches = [item for item in result.output if item.type == 'web_search_call']
 for item in searches:
     print('搜索词:', item.action.query)
 print(result.output_text)
+links = []
 for item in result.output:
     if item.type == 'message':
         for part in item.content:
             for ann in getattr(part, 'annotations', None) or []:
                 if ann.type == 'url_citation':
                     print('来源:', ann.title, ann.url)
+                links.append(ann.url)
 tool_usage = getattr(result.usage, 'tool_usage', None) or {}
 print('计费搜索次数:', tool_usage.get('web_search', 0))
 assert searches and tool_usage.get('web_search', 0) >= 1
+assert any(url.startswith('http') for url in links) and '1214' in result.output_text
 ```
 </RequestExample>
 
-把 `model` 换成 `deepseek-v4-pro` 同样可用，实测非流式和流式都正常完成。
+这次非流式示例返回了带 `1214` 的模型名和网页来源地址。两轮分别用了 3 个和 2 个搜索词，共计 5 次。实际次数和引用数会随问题与检索结果变化。
 
 ## 流式完整示例
 
@@ -85,7 +84,7 @@ from openai import OpenAI
 client = OpenAI(api_key=os.environ['HEIHUZI_API_KEY'], base_url='https://code.heihuzi.ai/v1', timeout=180.0, max_retries=0)
 events = client.responses.create(
     model='deepseek-flash',
-    input='DeepSeek 在 2026 年 11 月 13 日发布了什么 API 更新？请联网搜索后用两句话回答，并附上来源链接。',
+    input='请联网搜索 DeepSeek 在 2026 年 12 月 14 日更新的 Flash 模型，给出带日期后缀的版本名和来源链接。',
     tools=[{'type': 'web_search'}],
     max_output_tokens=2048,
     stream=True,
@@ -109,30 +108,31 @@ for ann in citations:
 tool_usage = getattr(final.usage, 'tool_usage', None) or {}
 print('计费搜索次数:', tool_usage.get('web_search', 0))
 assert citations and tool_usage.get('web_search', 0) >= 1
+assert any(a.get('url', '').startswith('http') for a in citations) and '1214' in answer
 ```
 
 ## 返回内容
 
 - **`web_search_call`**：`output` 里每一轮搜索有一条，`status` 为 `completed`，`action.query` 是这一轮用的搜索词。一轮可能有多个搜索词，用英文分号 `;` 隔开，例如 `北京今天天气;上海今天天气;广州今天天气`。
 - **来源链接**：回答正文（`message` 里的 `output_text`）的 `annotations` 是 `url_citation` 引用，每条有 `title`（可能为空）和 `url`，实测还带 `site_name`、`publish_time`、`summary`、`logo_url`。这些引用没有 `start_index`、`end_index`，不要按位置去读。
-- **搜索次数**：`usage.tool_usage.web_search` 是本次计费的搜索次数，等于所有 `web_search_call` 里搜索词的总个数。上面例子里一轮用了 3 个搜索词，就计 3 次。
+- **搜索次数**取自 `usage.tool_usage.web_search`。示例中普通请求计了 5 次，流式请求计了 3 次。引用条数和搜索次数可能不同。
 - 模型可能在搜索前先输出一句“我来搜索一下”之类的话，这时 `output` 里有两条 `message`。SDK 的 `output_text` 会把它们连在一起。
 
 ## 怎么收费
 
 - **搜索费**：每次 **0.00375 元**（3.75 元/千次），次数按 `usage.tool_usage.web_search` 算。
-- **token 费**：搜到的网页内容会算进输入 token，按 DeepSeek 分组的正常价格计费。实测搜一轮时输入约 2000～5500 token；问题需要多轮搜索时，输入可能超过 2 万 token。
-- 想控制费用，可以设 `max_tool_calls` 限制搜索轮数、`max_keyword` 限制每轮的搜索词个数、`limit` 限制每个搜索词取回的网页条数。
+- **token 费**按 DeepSeek 分组价格另计。搜索结果也会计入输入用量。上面的流式示例用了 4372 个输入 token，另一次查询三座城市天气时输入超过 2 万 token。
+- 可以用 `max_keyword` 控制每轮的搜索词数量，用 `limit` 减少返回网页数量。搜索轮次设置不能保证费用上限。本次有一条请求只期望一轮，实际进行了两轮，按 8 个搜索词计费，搜索费共 0.03 元，另加 token 费。
 - 每次请求的实际扣费以用量明细为准。用量明细的费用浮窗里，带搜索的请求会多一行“联网搜索 N 次”。
 
 ## 不会搜索的写法
 
-下面这些写法都不会联网，也不收搜索费。模型只能凭自己已有的知识回答，可能告诉你它无法联网，或者给出过时的信息。
+以下三组对照请求均未产生搜索计费记录。请检查实际搜索条目和用量，不要仅凭回答里出现链接判断已经联网。
 
 | 写法 | 实测结果 |
 | --- | --- |
 | Chat Completions（`/v1/chat/completions`）带 `web_search_options` | 正常回答，但没有搜索 |
-| Messages（`/v1/messages`）带 `deepseek_web_search` 工具 | 这个工具被忽略，正常回答，没有搜索 |
+| Messages（`/v1/messages`）带 `deepseek_web_search` 工具 | 没有产生网页搜索记录 |
 | Responses 不带 `web_search` 工具 | 普通回答，没有搜索 |
 
 需要联网时，请改用本页的 Responses 写法。

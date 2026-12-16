@@ -4,7 +4,7 @@ description: "Anthropic SDK 调用地址、文本提取和流式完成条件。"
 api: "POST /v1/messages"
 ---
 
-调用 `POST https://code.heihuzi.ai/v1/messages`。实测日期：**2026-09-19**。Anthropic SDK 配置 **`base_url="https://code.heihuzi.ai"`**，SDK 会拼接 `/v1/messages`；不用套用官方的 `/anthropic` 地址前缀。
+调用 `POST https://code.heihuzi.ai/v1/messages`。**2026-12-16 实测，DeepSeek V4.1 Flash（1214 版）**。Anthropic SDK 配置 **`base_url="https://code.heihuzi.ai"`**，SDK 会拼接 `/v1/messages`；不用套用官方的 `/anthropic` 地址前缀。
 
 ## 请求参数
 
@@ -55,6 +55,27 @@ with client.messages.stream(model='deepseek-flash', max_tokens=1024, messages=[{
 print(answer)
 print('stop_reason', result.stop_reason)
 assert result.stop_reason == 'end_turn' and answer.strip() == '42'
+```
+
+## 关闭思考
+
+使用 `thinking={"type": "disabled"}`。本次返回了文本答案，没有返回思考块。
+
+```python
+import os
+from anthropic import Anthropic
+client = Anthropic(api_key=os.environ["HEIHUZI_API_KEY"], base_url="https://code.heihuzi.ai", timeout=120.0, max_retries=0)
+result = client.messages.create(
+    model="deepseek-flash",
+    messages=[{"role": "user", "content": "35 + 58 - 22 = ? Reply with the number only."}],
+    thinking={"type": "disabled"},
+    max_tokens=1024,
+)
+assert result.stop_reason == "end_turn"
+assert not any(b.type == "thinking" for b in result.content)
+answer = "".join(b.text for b in result.content if b.type == "text")
+assert answer.strip() == "71"
+print(answer)
 ```
 
 ## 完成条件与兼容差异

@@ -4,7 +4,7 @@ description: "普通响应、无状态多轮上下文和 SSE 完成处理。"
 api: "POST /v1/responses"
 ---
 
-调用 `POST https://code.heihuzi.ai/v1/responses`。实测日期：**2026-09-19**。OpenAI SDK 的 Base URL 为 `https://code.heihuzi.ai/v1`。
+调用 `POST https://code.heihuzi.ai/v1/responses`。**2026-12-16 实测，DeepSeek V4.1 Flash（1214 版）**。OpenAI SDK 的 Base URL 为 `https://code.heihuzi.ai/v1`。
 
 ## 请求参数
 
@@ -50,7 +50,7 @@ print('store', getattr(second, 'store', None))
 
 ## 流式输出
 
-本次收到 `response.output_text.delta` 和 `response.completed`，最终答案为 `42`；没有 `data: [DONE]`。思考摘要使用 `response.reasoning_summary_text.delta` / `.done`，与官方示例列出的事件名称有差异。
+本次收到 `response.output_text.delta` 和 `response.completed`，最终答案为 `42`。普通流还收到了 `data: [DONE]`，联网搜索流以完成事件结束。请检查 `response.completed` 和最终状态，不要把 `[DONE]` 当作唯一完成条件。
 
 ```python
 import os
@@ -70,6 +70,12 @@ for event in events:
 print(answer)
 assert completed and answer.strip() == '42'
 ```
+
+## 调用工具
+
+[并行工具调用](/cn/api-reference/deepseek/tools)示例用不同的 `call_id` 关联每个结果。[联网搜索](/cn/api-reference/deepseek/web-search)会返回网页引用和搜索用量。使用截图配合客户端工具时，参见[图片理解](/cn/api-reference/deepseek/vision)。
+
+如果需要关闭思考，请使用 [Chat Completions](/cn/api-reference/deepseek/chat-completions) 或 [Messages](/cn/api-reference/deepseek/messages) 页中实测的写法。
 
 ## 返回字段
 

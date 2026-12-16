@@ -1,11 +1,11 @@
 ---
 title: "DeepSeek 工具调用"
-description: "Chat Completions 与 Responses 的两轮真实工具闭环。"
+description: "三种接口的函数调用、并行调用和 Responses 按需加载工具。"
 ---
 
-实测日期：**2026-09-19**。本页使用 `deepseek-flash`，分别完成 Chat Completions 和 Responses 的“模型给出工具参数 → 客户端执行函数 → 回传结果 → 模型给出答案”闭环。每个示例产生两次生成请求。
+**2026-12-16 实测，DeepSeek V4.1 Flash（1214 版）**。使用 `deepseek-flash`。普通函数示例需要两轮请求，最后的按需加载示例需要三轮。模型先给出函数名与参数，客户端执行后回传结果，模型再给出最终答案。
 
-模型本身不执行 Python 函数。示例只在本地计算 `19 + 23`，并把 `42` 回传；真实业务只执行自己允许的工具，并校验函数名与参数。[官方 Tool Calls](https://api-docs.deepseek.com/zh-cn/guides/tool_calls/)
+客户端只应执行自己允许的操作，并校验名称和参数。前两个例子计算 `19 + 23`，并行示例查询两件商品的库存，按需加载示例先找工具再查库存。
 
 ## Chat Completions 完整示例
 
@@ -59,6 +59,193 @@ assert second.status == 'completed' and second.output_text.strip() == '42'
 print(second.output_text)
 ```
 
-## 本次验证的范围
+## 单次函数调用的验证范围
 
-两种格式均验证单个函数、两个整数参数、显式选择 `add` 函数、第二轮 `tool_choice="none"` 后给出最终答案。返回的函数名、参数、调用关联 ID 和最终 `42` 均已核对。请求中的 schema 仅用于本页这个函数示例。
+以上两个示例均验证单个函数、两个整数参数、显式选择 `add` 函数、第二轮 `tool_choice="none"` 后给出最终答案。返回的函数名、参数、调用关联 ID 和最终 `42` 均已核对。请求中的 schema 仅用于本页这个函数示例。
+
+## 一轮返回多个工具调用
+
+例如顾客同时询问商品 A 和 B 的库存。模型可以在一次回复中请求两次 `get_stock`。能否同时执行这两个请求由客户端决定。下面用本地库存表演示，并故意倒序回传，验证模型能否把数量对应到正确的商品。
+
+三个例子的第一轮都拿到了两个不同的调用 ID，第二轮都按 A、B 的顺序回答 `27,64`。示例的断言用于检查这次任务。实际使用时应遍历模型返回的全部调用，处理只返回一次或分多轮调用的情况。若业务要求串行执行，请在客户端排队。
+
+### Chat Completions
+
+保留第一轮消息中的工具列表和思考内容。把每个结果放在单独的 `tool` 消息中，使用原调用的 `tool_call_id`。
+
+```python
+import os, json
+from openai import OpenAI
+client = OpenAI(api_key=os.environ["HEIHUZI_API_KEY"], base_url="https://code.heihuzi.ai/v1", timeout=120.0, max_retries=0)
+model = "deepseek-flash"
+stock = {"A": 27, "B": 64}
+schema = {"type": "object", "properties": {"sku": {"type": "string", "enum": ["A", "B"]}}, "required": ["sku"], "additionalProperties": False}
+question = "请在同一轮并行调用两次 get_stock，分别查 A 和 B 的库存。得到结果后只回答 A 和 B 两个数字，用英文逗号分隔，A 在前。"
+history = [{"role": "user", "content": question}]
+tools = [{"type": "function", "function": {"name": "get_stock", "description": "查询单个商品的库存", "parameters": schema}}]
+first = client.chat.completions.create(model=model, messages=history, tools=tools, max_tokens=1024)
+msg = first.choices[0].message
+calls = msg.tool_calls or []
+assert first.choices[0].finish_reason == "tool_calls" and len(calls) == 2
+assert len({c.id for c in calls if c.id}) == 2
+history.append(msg.model_dump(exclude_none=True))
+seen = set()
+for c in reversed(calls):
+    assert c.function.name == "get_stock"
+    sku = json.loads(c.function.arguments)["sku"]
+    seen.add(sku)
+    history.append({"role": "tool", "tool_call_id": c.id, "content": str(stock[sku])})
+assert seen == {"A", "B"}
+end = client.chat.completions.create(model=model, messages=history, tools=tools, tool_choice="none", max_tokens=1024)
+text = end.choices[0].message.content
+assert end.choices[0].finish_reason == "stop" and text.replace(" ", "").strip() == "27,64"
+print(text)
+```
+
+### Responses
+
+保留第一轮的全部输出。每个 `function_call_output` 使用对应的 `call_id`，即使结果的返回顺序发生变化也能正确关联。
+
+```python
+import os, json
+from openai import OpenAI
+client = OpenAI(api_key=os.environ["HEIHUZI_API_KEY"], base_url="https://code.heihuzi.ai/v1", timeout=120.0, max_retries=0)
+model = "deepseek-flash"
+stock = {"A": 27, "B": 64}
+schema = {"type": "object", "properties": {"sku": {"type": "string", "enum": ["A", "B"]}}, "required": ["sku"], "additionalProperties": False}
+question = "请在同一轮并行调用两次 get_stock，分别查 A 和 B 的库存。得到结果后只回答 A 和 B 两个数字，用英文逗号分隔，A 在前。"
+history = [{"role": "user", "content": question}]
+tools = [{"type": "function", "name": "get_stock", "description": "查询单个商品的库存", "parameters": schema}]
+first = client.responses.create(model=model, input=history, tools=tools, max_output_tokens=1024)
+calls = [c for c in first.output if c.type == "function_call"]
+assert first.status == "completed" and len(calls) == 2
+assert len({c.call_id for c in calls if c.call_id}) == 2
+history.extend(c.model_dump(exclude_none=True) for c in first.output)
+seen = set()
+for c in reversed(calls):
+    assert c.name == "get_stock"
+    sku = json.loads(c.arguments)["sku"]
+    seen.add(sku)
+    history.append({"type": "function_call_output", "call_id": c.call_id, "output": str(stock[sku])})
+assert seen == {"A", "B"}
+end = client.responses.create(model=model, input=history, tools=tools, tool_choice="none", max_output_tokens=1024)
+assert end.status == "completed" and end.output_text.replace(" ", "").strip() == "27,64"
+print(end.output_text)
+```
+
+### Messages
+
+保留第一轮的内容块。下一条用户消息放入两个 `tool_result` 块，分别用 `tool_use_id` 指向原来的 `tool_use`。
+
+```python
+import os
+from anthropic import Anthropic
+client = Anthropic(api_key=os.environ["HEIHUZI_API_KEY"], base_url="https://code.heihuzi.ai", timeout=120.0, max_retries=0)
+model = "deepseek-flash"
+stock = {"A": 27, "B": 64}
+schema = {"type": "object", "properties": {"sku": {"type": "string", "enum": ["A", "B"]}}, "required": ["sku"], "additionalProperties": False}
+question = "请在同一轮并行调用两次 get_stock，分别查 A 和 B 的库存。得到结果后只回答 A 和 B 两个数字，用英文逗号分隔，A 在前。"
+history = [{"role": "user", "content": question}]
+tools = [{"name": "get_stock", "description": "查询单个商品的库存", "input_schema": schema}]
+first = client.messages.create(model=model, messages=history, tools=tools, max_tokens=1024)
+calls = [c for c in first.content if c.type == "tool_use"]
+assert first.stop_reason == "tool_use" and len(calls) == 2
+assert len({c.id for c in calls if c.id}) == 2
+history.append({"role": "assistant", "content": [c.model_dump(exclude_none=True) for c in first.content]})
+results = []
+seen = set()
+for c in reversed(calls):
+    assert c.name == "get_stock"
+    sku = c.input["sku"]
+    seen.add(sku)
+    results.append({"type": "tool_result", "tool_use_id": c.id, "content": str(stock[sku])})
+assert seen == {"A", "B"}
+history.append({"role": "user", "content": results})
+end = client.messages.create(model=model, messages=history, tools=tools, max_tokens=1024)
+text = "".join(c.text for c in end.content if c.type == "text")
+assert end.stop_reason == "end_turn" and text.replace(" ", "").strip() == "27,64"
+print(text)
+```
+
+## 流式接收工具调用
+
+三种接口都实测了第一轮流式接收、第二轮普通请求回传结果。等第一轮完整结束后再解析参数。Chat 的多个分片可能都带有角色名，拼接时只保留一个 `assistant`。下面使用 OpenAI Python SDK 汇总流式结果，并在回传前明确设置角色。
+
+```python
+import os, json
+from openai import OpenAI
+client = OpenAI(api_key=os.environ["HEIHUZI_API_KEY"], base_url="https://code.heihuzi.ai/v1", timeout=120.0, max_retries=0)
+model = "deepseek-flash"
+stock = {"A": 27, "B": 64}
+schema = {"type": "object", "properties": {"sku": {"type": "string", "enum": ["A", "B"]}}, "required": ["sku"], "additionalProperties": False}
+question = "请在同一轮并行调用两次 get_stock，分别查 A 和 B 的库存。得到结果后只回答 A 和 B 两个数字，用英文逗号分隔，A 在前。"
+history = [{"role": "user", "content": question}]
+tools = [{"type": "function", "function": {"name": "get_stock", "description": "查询单个商品的库存", "parameters": schema}}]
+with client.chat.completions.stream(model=model, messages=history, tools=tools, max_tokens=1024) as events:
+    events.until_done()
+    first = events.get_final_completion()
+msg = first.choices[0].message
+calls = msg.tool_calls or []
+assert first.choices[0].finish_reason == "tool_calls" and len(calls) == 2
+assert len({c.id for c in calls if c.id}) == 2
+assistant = msg.model_dump(exclude_none=True)
+assistant["role"] = "assistant"
+history.append(assistant)
+seen = set()
+for c in reversed(calls):
+    assert c.function.name == "get_stock"
+    sku = json.loads(c.function.arguments)["sku"]
+    seen.add(sku)
+    history.append({"role": "tool", "tool_call_id": c.id, "content": str(stock[sku])})
+assert seen == {"A", "B"}
+end = client.chat.completions.create(model=model, messages=history, tools=tools, tool_choice="none", max_tokens=1024)
+text = end.choices[0].message.content
+assert end.choices[0].finish_reason == "stop" and text.replace(" ", "").strip() == "27,64"
+print(text)
+```
+
+## Responses 按需加载工具
+
+工具很多时，可以由客户端维护工具目录。下面的例子用了三次请求，工具搜索只查客户端的目录，与网页搜索分开。
+
+1. 先声明 `tool_search`，模型返回 `tool_search_call` 和查询词。
+2. 客户端从自己的目录选出库存函数，用 `tool_search_output` 和原 `call_id` 回传定义。模型随后请求调用这个函数。
+3. 客户端执行函数，用新调用的 `call_id` 回传库存。模型给出最终答案 `7369`。
+
+示例目录只有一个库存函数。实际接入时，按用户权限和查询词筛选允许加载的工具。
+
+```python
+import os, json
+from openai import OpenAI
+client = OpenAI(api_key=os.environ["HEIHUZI_API_KEY"], base_url="https://code.heihuzi.ai/v1", timeout=120.0, max_retries=0)
+tools = [{
+    "type": "tool_search", "execution": "client",
+    "description": "Search for a function by its purpose.",
+    "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
+}]
+history = [{"role": "user", "content": "Search for the stock lookup tool, then call it to get the inventory of item MAPLE. Return only the number of items in stock."}]
+
+def step():
+    r = client.responses.create(model="deepseek-flash", input=history, tools=tools, max_output_tokens=1024)
+    assert r.status == "completed"
+    history.extend(i.model_dump(exclude_none=True) for i in r.output)
+    return r
+
+first = step()
+search = next(i for i in first.output if i.type == "tool_search_call")
+assert search.execution == "client" and search.call_id and search.arguments["query"]
+print(search.arguments["query"])
+catalog = [{
+    "type": "function", "name": "inventory_of_sku", "description": "Check stock for SKU",
+    "parameters": {"type": "object", "properties": {"sku": {"type": "string"}}, "required": ["sku"]},
+}]
+history.append({"type": "tool_search_output", "call_id": search.call_id, "execution": "client", "tools": catalog})
+second = step()
+call = next(i for i in second.output if i.type == "function_call")
+assert call.name == "inventory_of_sku" and json.loads(call.arguments) == {"sku": "MAPLE"}
+stock = {"MAPLE": 7369}
+history.append({"type": "function_call_output", "call_id": call.call_id, "output": str(stock["MAPLE"])})
+last = step()
+assert last.output_text.strip() == "7369"
+print(last.output_text)
+```

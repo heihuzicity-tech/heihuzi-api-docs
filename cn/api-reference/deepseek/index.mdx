@@ -3,7 +3,13 @@ title: "DeepSeek 接入"
 description: "模型选择、三种调用协议与便利店实际验证范围。"
 ---
 
-使用便利店的 DeepSeek 分组 API Key。**实测日期：2026-09-19**；以下结论来自便利店公网入口的真实请求，具体参数组合以各页示例为准。
+**2026-12-16 更新**　`deepseek-flash` 已升级至 **DeepSeek V4.1 Flash（1214 版）**。已有用户继续使用原密钥、模型名和接口地址，价格不变。首次接入请使用便利店的 DeepSeek 分组密钥。
+
+## 1214 版怎么用
+
+- **一次查询多个结果**。Chat Completions、Responses 和 Messages 都实测返回过两个独立的工具调用。客户端可以同时执行互不依赖的任务，再按各自的 ID 回传。见[并行工具调用示例](/cn/api-reference/deepseek/tools)。
+- **让助手操作界面**。由客户端提供截图和受限的操作工具。本次用 Responses 完成了读图、点击、输入和读取结果。见[图片理解与界面操作](/cn/api-reference/deepseek/vision)。
+- **查实时资料**。使用 [Responses 联网搜索](/cn/api-reference/deepseek/web-search)，按实际搜索次数另计费。
 
 ## 地址与模型
 
@@ -14,15 +20,24 @@ description: "模型选择、三种调用协议与便利店实际验证范围。
 
 环境变量 `HEIHUZI_API_KEY` 填写便利店 Key。OpenAI SDK 使用 Bearer 认证，Anthropic SDK 使用 `x-api-key`。不要把 DeepSeek 官方 Key 填到便利店地址。
 
-本次 DeepSeek Key 查询 `/v1/models` 实际返回 `deepseek-flash` 和 `deepseek-v4-pro`。请先查[自己 Key 的模型列表](/cn/models)，其他分组的权限与可见模型可能不同。
+用当前密钥查看[可见模型](/cn/models)。本次 DeepSeek 分组返回 `deepseek-flash` 和 `deepseek-v4-pro`。下面的脚本只查询列表，不发起生成。
+
+```python
+import os
+from openai import OpenAI
+client = OpenAI(api_key=os.environ["HEIHUZI_API_KEY"], base_url="https://code.heihuzi.ai/v1", timeout=120.0, max_retries=0)
+models = [item.id for item in client.models.list().data]
+assert "deepseek-flash" in models
+print(models)
+```
 
 | 模型 ID | 本次完成的验证 |
 | --- | --- |
-| `deepseek-flash` | 三种协议普通输出；三种协议流式；JSON；Chat / Responses 工具闭环；Responses 多轮；三种协议单图理解 |
+| `deepseek-flash` | 三种接口均通过普通文本、流式输出、单张图片理解和一轮多次函数调用。另验证了 Chat JSON、Responses 多轮对话和联网搜索 |
 
-`deepseek-flash` 和 `deepseek-v4-pro` 另于 2026-11-17 实测通过 Responses 联网搜索（非流式和流式），见[联网搜索](/cn/api-reference/deepseek/web-search)。
+本页的新版实测范围是 Flash。V4 Pro 沿用原调用名和原有说明。
 
-DeepSeek 官方目前将 `deepseek-flash` 对应到 V4.1-Flash，并说明旧 Flash 名称的兼容关系；便利店本次模型列表仅返回上面的两个 ID，示例使用完整 ID。[官方模型说明](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)
+版本特性见 [DeepSeek 1214 更新说明](https://api-docs.deepseek.com/zh-cn/news/news261214/)。接入便利店时，请按下面各页的示例选择接口和参数。
 
 ## 按需求阅读
 
@@ -36,9 +51,9 @@ DeepSeek 官方目前将 `deepseek-flash` 对应到 V4.1-Flash，并说明旧 Fl
 
 ## 安装与运行
 
-本次执行环境使用 OpenAI Python SDK **2.32.0**、Anthropic Python SDK **0.97.0**。按所选页面安装对应 SDK，并在运行环境设置 `HEIHUZI_API_KEY`。所有示例关闭自动重试，单次超时为 120 秒，输出 token 参数为 1024。
+实测使用 OpenAI Python SDK **2.32.0** 和 Anthropic Python SDK **0.97.0**。在运行环境设置 `HEIHUZI_API_KEY`，按接口选择 SDK。示例关闭自动重试，普通请求超时为 120 秒，联网搜索为 180 秒。
 
-公开示例仅保留本轮真实执行通过的配置。每个完整脚本均重新运行；支持范围按模型和协议列在[实测范围](/cn/api-reference/deepseek/compatibility)。
+示例里的断言用于检查这次任务的完成条件。模型每次的文字、工具调用顺序和搜索次数都可能变化。详见[兼容性与限制](/cn/api-reference/deepseek/compatibility)。
 
 ## 计费与范围
 

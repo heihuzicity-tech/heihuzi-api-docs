@@ -3,7 +3,7 @@ title: "DeepSeek 兼容性与限制"
 description: "本轮真实验证通过的模型、参数组合和完成条件。"
 ---
 
-实测日期：**2026-09-19**。本页仅列便利店公网入口实际通过的范围。示例已在移除未确认生效的配置后重新完整运行。
+**2026-12-16 实测，DeepSeek V4.1 Flash（1214 版）**。本页仅列便利店公网入口实际通过的范围。示例已在移除未确认生效的配置后重新完整运行。
 
 ## 模型与接口
 
@@ -27,9 +27,15 @@ description: "本轮真实验证通过的模型、参数组合和完成条件。
 
 工具的嵌套参数和两轮完整请求见[工具调用](/cn/api-reference/deepseek/tools)；图片字段与编码见[图片理解](/cn/api-reference/deepseek/vision)。每种协议使用各自页面的请求格式。
 
+## 1214 版的工具和界面操作
+
+- 三种接口都通过了同一轮返回两个函数调用、倒序回传两个结果的测试。第一轮分别测了普通和流式，第二轮使用普通请求。参见[工具调用](/cn/api-reference/deepseek/tools)。
+- 图像输入配合客户端函数工具，实测完成了 Chrome 页面内的点击、输入和读数。测试范围见[图片理解](/cn/api-reference/deepseek/vision)。
+- 关闭思考的示例见 [Chat Completions](/cn/api-reference/deepseek/chat-completions) 和 [Messages](/cn/api-reference/deepseek/messages)。
+
 ## 联网搜索
 
-2026-11-17 实测：`deepseek-flash` 和 `deepseek-v4-pro` 在 Responses 接口带 `{"type": "web_search"}` 工具时会联网搜索，非流式和流式都正常完成并返回来源链接；工具字段 `max_keyword`、`limit`、`user_location` 和顶层 `max_tool_calls` 在 `deepseek-flash` 上均实测有效。Chat Completions 的 `web_search_options`、Messages 的 `deepseek_web_search` 不会搜索。用法、返回内容和收费见[联网搜索](/cn/api-reference/deepseek/web-search)。
+1214 版使用 Responses 的 `web_search` 工具，普通和流式请求都返回了来源链接及搜索次数。实测中一次请求可以产生多次搜索。请以 `usage.tool_usage.web_search` 为准，详见[联网搜索和收费](/cn/api-reference/deepseek/web-search)。
 
 ## 完成与截断
 
@@ -41,6 +47,12 @@ Flash 的输出上限另以长输出请求验证：Chat 设置 `1024` 后返回 
 
 Responses 多轮通过客户端回传完整历史完成。工具调用保留第一轮完整 assistant / output 对象，并使用返回的工具调用 ID 关联结果。
 
-本轮响应可包含思考内容，客户端按相应协议提取最终正文。读取可选字段时检查是否存在；本页多轮示例中的容错读取已经与真实请求一起执行通过。
+把思考内容和最终答案分开处理。回传工具调用时，保留原始消息或输出条目，仅向用户展示最终正文。
 
 [DeepSeek 官方中文文档](https://api-docs.deepseek.com/zh-cn/)用于核对协议格式；便利店的使用说明以这里实际通过的组合为准。
+
+## 三个容易混用的功能
+
+- **指定前缀续写**用 [Chat Completions](/cn/api-reference/deepseek/chat-completions)，客户端把模型返回的后半段接在原有开头之后。
+- **短视频画面理解**用 [Chat Completions 的短视频示例](/cn/api-reference/deepseek/vision)。请按示例发送 MP4 数据。
+- **从客户端目录加载工具**用 [Responses 的按需加载示例](/cn/api-reference/deepseek/tools)，查找工具和执行工具各有自己的调用 ID。
