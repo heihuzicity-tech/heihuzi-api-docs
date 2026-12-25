@@ -8,7 +8,7 @@ description: "模型 ID、所需 Key、调用入口和常用参数的阅读位�
 | 项目 | 说明 |
 | --- | --- |
 | 模型 ID | `gemini-nano-banana-2.1`（旧 ID `gemini-3.1-flash-image` 仍可调用，自动转到 2.1） |
-| API Key | 绑定「Nano Banana 画图」分组的 Key；在网页上首次用 Nano Banana 2.1 画图时，会自动创建名为「艺术创作自动密钥（Nano Banana）」的 Key |
+| API Key | 绑定「Nano Banana 画图｜Google 官方」分组的 Key；在网页上首次用 Nano Banana 2.1 画图时，会自动创建名为「艺术创作自动密钥（Nano Banana）」的 Key |
 | 生成、编辑 | `POST /v1beta/models/gemini-nano-banana-2.1:generateContent` |
 | 流式 | `POST /v1beta/models/gemini-nano-banana-2.1:streamGenerateContent?alt=sse` |
 | 鉴权头 | `x-goog-api-key: <Key>` 或 `Authorization: Bearer <Key>` |
@@ -39,3 +39,7 @@ description: "模型 ID、所需 Key、调用入口和常用参数的阅读位�
 | 输出 | JPEG | PNG、JPEG、WebP，可透明 |
 
 GPT Image 的用法见 [GPT Image 使用指南](/cn/user-guide/gpt-image-2)。
+
+## 计费
+
+自 2026 年 12 月 22 日起，「Nano Banana 画图｜Google 官方」分组与 Nano Banana 3 统一按官方标准价计费：每张图片费 1K `0.22848`、2K `0.34272`、4K `0.7684` 余额；另加输入每百万 token `10.2` 余额、文字与思考输出每百万 token `51` 余额。完整说明与算例见 [Nano Banana 3 计费](/cn/user-guide/nano-banana-3#一次画图扣多少余额)。

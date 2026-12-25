@@ -126,6 +126,10 @@ Flare、Sunburst 设置 `true` 后实际返回 SSE；省略时返回 JSON。见[
 
 `data[].b64_json` 解码后是图片文件；`output_format`、`size`、`quality`、`background` 是本次返回的元信息。`usage` 为响应中的 token 计数。
 
+## 计费
+
+GPT Image 2.5 按实际输入文本、参考图与输出图片 token 用量计费。实时单价与近 30 天折算当前费率后的平均每张费用，请查看[模型广场](https://code.heihuzi.ai/ai-models)。
+
 成功处理应检查 HTTP 状态、JSON 是否含 `error`，并确认 `data` 中有可解码图片。[认证与错误](/cn/authentication)列出本次实际触发的错误；[图片常见问题](/cn/faqs/images)说明异步接口的当前状态。
 
 ## Python 生成并保存图片

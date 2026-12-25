@@ -4,6 +4,10 @@ description: "gpt-image-2 的单图文件上传、JSON Data URL 和已测编辑�
 api: "POST /v1/images/edits"
 ---
 
+<Note>
+`gpt-image-2` 为旧版模型（模型广场已隐藏，老调用仍兼容）。新接入请优先使用 [GPT Image 2.5](/cn/api-reference/images/gpt-image-2.5/edits) 或 [GPT Image 2.6](/cn/api-reference/images/gpt-image-2.6/edits)。
+</Note>
+
 使用 `POST https://code.heihuzi.ai/v1/images/edits`，并显式指定 `model: "gpt-image-2"`。请使用具有图片权限的 API Key。
 
 本页依据 **2026-09-13** 的该模型实际请求与图片结果整理，已验证单图 JSON Data URL 和 multipart 文件上传。GPT Image 2.5 Flare / Sunburst 请查看 [2.5 图像编辑](/cn/api-reference/images/gpt-image-2.5/edits)。

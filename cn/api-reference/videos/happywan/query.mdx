@@ -4,7 +4,11 @@ description: "凭创建时的 API Key 和任务号查询进度，下载视频或
 api: "GET /api/v1/tasks/{task_id}"
 ---
 
-用[创建任务](/cn/api-reference/videos/happywan/create)时的 API Key 查询进度。三个型号共用 `GET /api/v1/tasks/{task_id}`，查询时无需再次填写 `model`。
+<Warning>
+**经济版 `happywan-economy` 当前暂停服务，暂不可用。** 现行可用型号为标准版 `happywan` 和优速版 `happywan-prime`。
+</Warning>
+
+用[创建任务](/cn/api-reference/videos/happywan/create)时的 API Key 查询进度。各型号共用 `GET /api/v1/tasks/{task_id}`，查询时无需再次填写 `model`。
 
 <RequestExample>
 ```bash 查询任务

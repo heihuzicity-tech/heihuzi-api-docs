@@ -10,17 +10,25 @@ description: "按当前已经实测的协议选择具体模型 ID。"
 | Messages | `claude-sonnet-5`、`claude-opus-5`、`claude-haiku-4-5-20251001` |
 | Images 生成、编辑 | `gpt-image-2.5-flare`、`gpt-image-2.5-sunburst`、`gpt-image-2`、`gpt-image-2.6-flare`、`gpt-image-2.6-sunburst` |
 
-本表记录 2026-09-10 的实际调用结果，GPT Image 2.6 两款为 2026-11-07。请先用自己的 Key 查询 [Models](/cn/models)。每个接口的额外参数、流式和图片格式范围，在对应 API 页面单独列出。
+本表记录 2026-09-10 的历史调用结果，GPT Image 2.6 两款为 2026-11-07。其中 `claude-sonnet-5`、`claude-haiku-4-5-20251001`、`gpt-5.6-luna` 已从模型广场下架；`gpt-image-2` 为旧版（模型广场已隐藏，新接入建议用 2.5 / 2.6）。完整在售模型清单见 [Models](/cn/models)。每个接口的额外参数、流式和图片格式范围，在对应 API 页面单独列出。
 
 文本示例使用 `gpt-5.5`，Messages 示例使用 `claude-sonnet-5`。图片参数见[图片使用指南](/cn/user-guide/gpt-image-2)。
 
+## ClaudeCode 官方满血（当前在售）
+
+当前在售型号：`claude-opus-5-5`、`claude-opus-5-6`、`claude-sonnet-5-5`、`claude-sonnet-5-6`、`claude-haiku-5-5`、`claude-fable-5-2`、`claude-opus-5`，均使用 Messages 接口（`POST /v1/messages`）。
+
+## Grok
+
+使用 `Grok` 分组 Key，当前在售 `grok-4.7`、`grok-4.6`，通过 OpenAI 兼容接口 `POST /v1/chat/completions` 调用。
+
 ## Nano Banana 3
 
-使用「Nano Banana 画图」分组和 `gemini-nano-banana-3`。通过 Gemini 原生接口画图、改图或放大两张图片。见 [Nano Banana 3 使用指南](/cn/user-guide/nano-banana-3)。
+使用「Nano Banana 画图｜Google 官方」分组和 `gemini-nano-banana-3`。通过 Gemini 原生接口画图、改图或放大两张图片。见 [Nano Banana 3 使用指南](/cn/user-guide/nano-banana-3)。
 
 ## Nano Banana 2.1
 
-使用「Nano Banana 画图」分组 Key，模型 ID 为 `gemini-nano-banana-2.1`（旧 ID `gemini-3.1-flash-image` 仍可调用，自动转到 2.1），通过 Gemini 原生接口调用。见 [Nano Banana 2.1 使用指南](/cn/user-guide/nano-banana-2)。
+使用「Nano Banana 画图｜Google 官方」分组 Key，模型 ID 为 `gemini-nano-banana-2.1`（旧 ID `gemini-3.1-flash-image` 仍可调用，自动转到 2.1），通过 Gemini 原生接口调用。见 [Nano Banana 2.1 使用指南](/cn/user-guide/nano-banana-2)。
 
 ## DeepSeek
 
@@ -28,8 +36,12 @@ description: "按当前已经实测的协议选择具体模型 ID。"
 
 ## GPT-6.3、GPT-6.2 与 Gemini 系列
 
-- `gpt-6.3-astra`：使用 ChatGPT 分组 Key，见 [GPT-6.3 接入](/cn/api-reference/gpt-6-3-astra)。
-- `gpt-6.2-astra`、`gpt-6.2-sol`：使用 ChatGPT 分组 Key，见 [GPT-6.2 接入](/cn/api-reference/gpt-6-2)。
-- `gemini-3.8-flash`、`gemini-4-argon`、`gemini-4-carbon`、`gemini-4-hydrogen`：使用 Gemini 分组 Key，见 [Gemini 系列接入](/cn/api-reference/gemini)。
+- `gpt-6.3-astra`：使用 `ChatGPT` 分组 Key，见 [GPT-6.3 接入](/cn/api-reference/gpt-6-3-astra)。
+- `gpt-6.2-astra`、`gpt-6.2-sol`：使用 `ChatGPT` 分组 Key，见 [GPT-6.2 接入](/cn/api-reference/gpt-6-2)。
+- `gemini-4-carbon`、`gemini-4-neon`、`gemini-4-hydrogen`、`gemini-3.5-flash-lite`：使用 `Gemini` 分组 Key，见 [Gemini 系列接入](/cn/api-reference/gemini)（`gemini-3.8-flash`、`gemini-4-argon` 已下架）。
+
+## HappyWan 视频
+
+当前可用 `happywan`（标准版）和 `happywan-prime`（优速版）；经济版 `happywan-economy` 暂不可用。见[创建任务](/cn/api-reference/videos/happywan/create)。
 
 完整 ID 与对应分组权限必须同时匹配。上面的历史实测表保留原有日期；新型号的协议、参数和示例范围在专页单独说明。

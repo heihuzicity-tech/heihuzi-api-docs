@@ -4,7 +4,11 @@ description: "用标准版、优速版或经济版创建视频任务。按场景
 api: "POST /api/v1/services/aigc/video-generation/video-synthesis"
 ---
 
-使用 `POST /api/v1/services/aigc/video-generation/video-synthesis` 异步创建视频任务。请求体沿用百炼 HappyWan 的 `model`、`input` 和 `parameters` 结构。经济版使用便利店专用型号。
+<Warning>
+**经济版 `happywan-economy` 当前暂停服务，暂不可用。** 请使用标准版 `happywan` 或优速版 `happywan-prime`。下方经济版参数与计费仅作历史记录保留。
+</Warning>
+
+使用 `POST /api/v1/services/aigc/video-generation/video-synthesis` 异步创建视频任务。请求体沿用百炼 HappyWan 的 `model`、`input` 和 `parameters` 结构。
 
 [查询任务并下载视频](/cn/api-reference/videos/happywan/query)时，请使用创建时的 **API Key** 和返回的 `output.task_id`。重复提交可能产生新的费用，等待出片时只查原任务。
 
@@ -48,7 +52,7 @@ curl --fail-with-body --silent --show-error \
 | --- | --- | --- | --- |
 | 标准版 | `happywan` | 文生、首帧、首尾帧、图音参考、参考视频、续写和编辑 | 按标准版官方价 |
 | 优速版 | `happywan-prime` | 与标准版相同的场景 | 按优速版官方价 |
-| 经济版 | `happywan-economy` | 文生或一段参考视频 | 标准版同一请求总价的 80% |
+| 经济版 | `happywan-economy` | **暂不可用**（历史支持文生或一段参考视频） | — |
 
 **经济版**请同时指定时长和固定画幅。本页用 `duration=4` 和 `ratio="16:9"`，生成有声 MP4。需要首尾帧、静音、独立尾帧、图音参考、续写或编辑时，请选标准版或优速版。把这些选项传给经济版会返回 400。
 
@@ -849,7 +853,11 @@ JSON
 | 优速版 | `4 × 0.27 + 4 × 0.45` | 2.88 |
 | 经济版 | `(4 × 0.30 + 4 × 0.30) × 0.80` | 1.92 |
 
-### 经济版
+### 经济版（当前暂停服务）
+
+<Note>
+经济版 `happywan-economy` 当前暂停服务，下表仅保留历史计费记录。
+</Note>
 
 **经济版按标准版整笔请求的八折收费**，输入视频和输出视频都参与。下表按同一倍率列出三档清晰度的实扣。
 

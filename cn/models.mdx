@@ -16,7 +16,29 @@ curl --fail-with-body --silent --show-error --max-time 600 \
 ```
 </RequestExample>
 
-## 实测模型与入口
+## 当前在售模型总览（按分组）
+
+以下为当前「[模型广场](https://code.heihuzi.ai/ai-models)」对外展示的 **40 个在售型号**，分组名已与正式站同步。实时单价、长上下文阶梯与近期画图均价均以模型广场为准。
+
+| 分组 | 在售模型 ID | 调用协议 / 说明 |
+| --- | --- | --- |
+| `ChatGPT` | `gpt-6.3-astra`、`gpt-6.2-astra`、`gpt-6.2-sol`、`gpt-6.1-sol`、`gpt-6.1-terra`、`gpt-6-astra`、`gpt-6-sol`、`gpt-5.6-sol`、`gpt-5.6-terra` | Responses / Chat Completions；超过 272K 输入进入长上下文档（详见下方[GPT 上下文计费](#gpt-上下文计费)） |
+| `ClaudeCode 官方满血` | `claude-opus-5-5`、`claude-opus-5-6`、`claude-sonnet-5-5`、`claude-sonnet-5-6`、`claude-haiku-5-5`、`claude-fable-5-2`、`claude-opus-5` | Messages（`POST /v1/messages`） |
+| `Gemini` | `gemini-4-carbon`、`gemini-4-neon`、`gemini-4-hydrogen`、`gemini-3.5-flash-lite` | Gemini 原生 GenerateContent（见 [Gemini 系列](/cn/api-reference/gemini)） |
+| `DeepSeek` | `deepseek-flash`、`deepseek-v4-pro` | Chat Completions / Responses（Flash）/ Messages；工作日高峰翻倍 |
+| `Grok` | `grok-4.7`、`grok-4.6` | OpenAI 兼容接口（`POST /v1/chat/completions`）；具体参数以自己 Key 的 `/v1/models` 与实际调用为准 |
+| `image-2.6 画图｜OpenAI 官方` | `gpt-image-2.6-flare`、`gpt-image-2.6-sunburst`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst`（另有旧版 `gpt-image-2` 已隐藏，仍可调用） | OpenAI Images 生成 / 编辑，按 token 用量计费；新接入优先选 2.5 / 2.6 |
+| `Nano Banana 画图｜Google 官方` | `gemini-nano-banana-3`、`gemini-nano-banana-2.1` | Gemini 原生接口，按张 + 输入/文字与思考 token 计费 |
+| `Seedance 视频｜火山官方` | `doubao-seedance-2-0-260128`、`doubao-seedance-2-0-fast-260128`、`doubao-seedance-2-0-mini-260615`、`doubao-seedance-2-5-260628` | 火山方舟视频接口，按实际 token 用量计费 |
+| `MiniMax 视频｜MiniMax 官方` | `MiniMax-H3`、`MiniMax-H3-Max` | MiniMax v2 视频接口，按成片秒数计费 |
+| `HappyWan 视频` | `happywan`、`happywan-prime` | 百炼视频接口（经济版 `happywan-economy` 当前暂停服务） |
+| `豆包语音｜火山官方` | `seed-audio-1.0`、`volc.seedasr.auc` | 配音按原始时长 1 元/分钟；识别按音频时长 0.8 元/小时 |
+
+<Note>
+**已从模型广场下架的旧型号**：`claude-sonnet-5`、`claude-haiku-4-5-20251001`、`gpt-5.6-luna`、`gemini-3.8-flash`、`gemini-4-argon`。下方 2026-09-10 实测表仅作历史记录保留，新接入请从上表选择当前在售型号。
+</Note>
+
+## 实测模型与入口（历史记录）
 
 验证日期：**2026-09-10**。下表每个模型均执行过对应接口请求；流式、质量、图片输入等额外参数范围见具体接口页。
 
@@ -35,7 +57,7 @@ curl --fail-with-body --silent --show-error --max-time 600 \
 | --- | --- |
 | `happywan` | HappyWan 标准版 |
 | `happywan-prime` | HappyWan 优速版 |
-| `happywan-economy` | HappyWan 经济版 |
+| `happywan-economy` | HappyWan 经济版（当前暂停服务，暂不可用） |
 
 `HEIHUZI_BASE_URL` 填服务根地址，`HEIHUZI_API_KEY` 填视频 Key。只查一个型号时，把表里的 ID 填入 `MODEL_ID`。
 
@@ -98,15 +120,15 @@ curl --fail-with-body --silent --show-error \
 
 ## GPT Image 2.6（2026-11-07 实测）
 
-具有 GPT Image 2.6 权限的图片 Key，`/v1/models` 本次返回 `gpt-image-2`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst`、`gpt-image-2.6-flare`、`gpt-image-2.6-sunburst`。2.6 支持生成图片和 GIF 动图，见 [GPT Image 2.6 图像生成](/cn/api-reference/images/gpt-image-2.6/generation)和[图像编辑](/cn/api-reference/images/gpt-image-2.6/edits)。图像生成、编辑接口不填 `model` 时都使用 `gpt-image-2.5-flare`（官方编辑接口默认是 `gpt-image-2.5-sunburst`），要用 2.6 请明确填写。
+具有 GPT Image 2.6 权限的图片 Key，`/v1/models` 本次返回 `gpt-image-2`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst`、`gpt-image-2.6-flare`、`gpt-image-2.6-sunburst`。其中 `gpt-image-2` 为旧版（模型广场已隐藏），新接入建议优先使用 2.5 或 2.6。2.6 支持生成图片和 GIF 动图，见 [GPT Image 2.6 图像生成](/cn/api-reference/images/gpt-image-2.6/generation)和[图像编辑](/cn/api-reference/images/gpt-image-2.6/edits)。图像生成、编辑接口不填 `model` 时都使用 `gpt-image-2.5-flare`（官方编辑接口默认是 `gpt-image-2.5-sunburst`），要用 2.6 请明确填写。
 
 ## Nano Banana 3（2026-12-13 实测）
 
-开通「Nano Banana 画图」分组的 Key 查询 `/v1/models` 时可见 `gemini-nano-banana-3` 和 `gemini-nano-banana-2.1`。请按 ID 选择版本，见 [Nano Banana 3 调用示例](/cn/api-reference/images/nano-banana-3/generation)。
+开通「Nano Banana 画图｜Google 官方」分组的 Key 查询 `/v1/models` 时可见 `gemini-nano-banana-3` 和 `gemini-nano-banana-2.1`。请按 ID 选择版本，见 [Nano Banana 3 调用示例](/cn/api-reference/images/nano-banana-3/generation)。
 
 ## Nano Banana 2.1（2026-10-08 实测）
 
-「Nano Banana 画图」分组 Key 的 `/v1/models` 本次返回 `gemini-nano-banana-2.1`、`gemini-3.1-flash-image` 和 `gemini-3.1-flash-image-preview`。后两个是旧 ID，仍可调用并自动转到 Nano Banana 2.1；文档示例均使用 `gemini-nano-banana-2.1`。调用入口是 Gemini 原生接口，见 [Nano Banana 2.1 图像生成](/cn/api-reference/images/nano-banana-2/generation)。
+「Nano Banana 画图｜Google 官方」分组 Key 的 `/v1/models` 本次返回 `gemini-nano-banana-2.1`、`gemini-3.1-flash-image` 和 `gemini-3.1-flash-image-preview`。后两个是旧 ID，仍可调用并自动转到 Nano Banana 2.1；文档示例均使用 `gemini-nano-banana-2.1`。调用入口是 Gemini 原生接口，见 [Nano Banana 2.1 图像生成](/cn/api-reference/images/nano-banana-2/generation)。
 
 Gemini 格式的 `/v1beta/models` 会列出更多模型，但列出的模型不一定能用这个 Key 调用：本次列表里有 `gemini-2.5-pro`，用同一 Key 请求它返回 404。请以 `/v1/models` 的结果为准。
 
@@ -118,7 +140,8 @@ Gemini 格式的 `/v1beta/models` 会列出更多模型，但列出的模型不�
 
 - `gpt-6.3-astra`：使用 ChatGPT 分组 Key，见 [GPT-6.3 接入](/cn/api-reference/gpt-6-3-astra)。
 - `gpt-6.2-astra`、`gpt-6.2-sol`：使用 ChatGPT 分组 Key，见 [GPT-6.2 接入](/cn/api-reference/gpt-6-2)。
-- `gemini-3.8-flash`、`gemini-4-argon`、`gemini-4-carbon`、`gemini-4-hydrogen`：使用 Gemini 分组 Key，见 [Gemini 系列接入](/cn/api-reference/gemini)。
+- `gemini-4-carbon`、`gemini-4-neon`、`gemini-4-hydrogen`、`gemini-3.5-flash-lite`：使用 `Gemini` 分组 Key，见 [Gemini 系列接入](/cn/api-reference/gemini)（旧型号 `gemini-3.8-flash`、`gemini-4-argon` 已下架）。
+- `grok-4.7`、`grok-4.6`：使用 `Grok` 分组 Key，通过 OpenAI 兼容接口 `POST /v1/chat/completions` 调用。
 
 完整 ID 与对应分组权限必须同时匹配。上面的历史实测表保留原有日期；新型号的协议、参数和示例范围在专页单独说明。
 
@@ -126,7 +149,7 @@ Gemini 格式的 `/v1beta/models` 会列出更多模型，但列出的模型不�
 
 计费门槛、模型可容纳的上下文长度、客户端自动压缩阈值是三项不同设置。客户端显示「500K 上下文」不代表计费门槛也是 500K。
 
-以下是 **2026-12-10** 起 `ChatGPT｜0.8 折`、`ChatGPT｜0.7 折`、`ChatGPT｜200 元套餐` 的当前配置。K 表示 1,000 tokens；门槛以内含边界值，超过门槛才进入长上下文档。其他分组及后续调整请查看[模型广场](https://code.heihuzi.ai/ai-models)，选择 API Key 对应的分组。
+以下是 **2026-12-10** 起 `ChatGPT`、`ChatGPT｜专属`、`ChatGPT｜200 元套餐` 的当前配置。K 表示 1,000 tokens；门槛以内含边界值，超过门槛才进入长上下文档。其他分组及后续调整请查看[模型广场](https://code.heihuzi.ai/ai-models)，选择 API Key 对应的分组。
 
 | 模型 | 普通档输入量 | 长上下文档输入量 |
 | --- | --- | --- |
@@ -144,4 +167,4 @@ Gemini 格式的 `/v1beta/models` 会列出更多模型，但列出的模型不�
 
 上述型号的长上下文档对整次请求生效：未缓存输入、缓存读取及普通缓存写入单价为普通档的 2 倍，输出单价为 1.5 倍；不是仅对超过门槛的部分加价。各型号、缓存类型和分组的具体单价以模型广场对应档位为准。
 
-实际费用由各项用量分别乘对应档位单价后相加；模型广场的本站人民币价格已经包含所选分组折扣，不要再乘一次分组折扣。价格调整后的新请求按新配置计算，历史用量记录不会因此自动重算。
+实际费用由各项用量分别乘对应档位单价后相加；模型广场的本站人民币价格已经包含所选分组费率，不要再乘一次倍率。价格调整后的新请求按新配置计算，历史用量记录不会因此自动重算。

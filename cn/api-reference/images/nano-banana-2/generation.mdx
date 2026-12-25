@@ -8,7 +8,7 @@ Nano Banana 2.1 是谷歌的图片模型，模型 ID 为 `gemini-nano-banana-2.1
 
 旧模型 ID `gemini-3.1-flash-image` 仍可调用，会自动转到 Nano Banana 2.1：实测用旧 ID 请求，响应里的 `modelVersion` 为 `gemini-nano-banana-2.1`，按 2.1 计费。新接入请直接使用 `gemini-nano-banana-2.1`。
 
-请使用绑定「Nano Banana 画图」分组的 API Key。这个分组不支持 OpenAI Images 接口：用 `/v1/images/generations` 请求本模型实测返回 404（`Images API is not supported for this platform`），请按本页使用原生接口。
+请使用绑定「Nano Banana 画图｜Google 官方」分组的 API Key。这个分组不支持 OpenAI Images 接口：用 `/v1/images/generations` 请求本模型实测返回 404（`Images API is not supported for this platform`），请按本页使用原生接口。
 
 <RequestExample>
 ```bash
@@ -159,7 +159,7 @@ EOF
 - `thoughtSignature` 是模型的思考签名，单次生成用不到，可以忽略。它和图片一起返回，所以响应体较大：1K 实测约 1.5～2.4 MB（`1:8`、`8:1` 实测 3.1 MB、5.4 MB），2K 约 5.8 MB，4K 约 18 MB，14 张参考图约 7 MB；请按 20 MB 以上预留内存，并设置足够的超时。
 - `usageMetadata.candidatesTokensDetails` 里 `IMAGE` 的 token 数，本次 1K 为 1120、2K 为 1680、4K 为 3780。`thoughtsTokenCount` 是思考 token 数，填 `thinkingLevel: "minimal"` 时不出现。
 
-费用以便利店当前分组配置和用量明细为准：图片按张计费，提示词、参考图和思考、文字输出按用量计费。
+自 2026 年 12 月 22 日起，「Nano Banana 画图｜Google 官方」分组按官方标准价计费（1K `0.22848` / 2K `0.34272` / 4K `0.7684` 余额，输入 `10.2` / 百万、文字和思考输出 `51` / 百万），详情与算例见 [Nano Banana 3 计费](/cn/user-guide/nano-banana-3#一次画图扣多少余额)。实际扣费以便利店用量明细为准。
 
 ## 错误响应
 
