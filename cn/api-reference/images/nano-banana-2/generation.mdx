@@ -35,7 +35,7 @@ curl --fail-with-body --silent --show-error --max-time 600 \
 
 请求把完整响应保存到 `generation.json`。运行前设置环境变量 `HEIHUZI_API_KEY`。鉴权头 `x-goog-api-key` 与 `Authorization: Bearer <Key>` 均已验证可用。
 
-响应中的图片是 base64 编码的 JPEG。下面的命令从 `generation.json` 取出图片，保存为 `generation.jpg`：
+响应中的图片是 base64 编码，格式以 `inlineData.mimeType` 为准（2026-10-08 实测返回 JPEG；2026-12-26 复测 1K/2K/4K 均返回 PNG，1K 约 0.9 MB、2K 约 4.6 MB、4K 约 16.4 MB）。下面的命令从 `generation.json` 取出图片，按实际类型保存为 `generation.png` 或 `generation.jpg`：
 
 ```bash
 python3 - <<'EOF'
@@ -45,8 +45,9 @@ import json
 payload = json.load(open("generation.json"))
 parts = payload["candidates"][0]["content"]["parts"]
 image = next(p["inlineData"] for p in parts if "inlineData" in p and not p.get("thought"))
-open("generation.jpg", "wb").write(base64.b64decode(image["data"]))
-print("Saved generation.jpg")
+ext = "png" if image.get("mimeType") == "image/png" else "jpg"
+open(f"generation.{ext}", "wb").write(base64.b64decode(image["data"]))
+print(f"Saved generation.{ext}")
 EOF
 ```
 
@@ -155,7 +156,7 @@ EOF
 ```
 </ResponseExample>
 
-- 图片在 `candidates[].content.parts[].inlineData`：`mimeType` 本次均为 `image/jpeg`，`data` 是 base64。保存图片时跳过带 `"thought": true` 的部分（模型思考过程中的草图）。本次测试的响应里没有出现这类部分，示例保留跳过逻辑以防上游返回。
+- 图片在 `candidates[].content.parts[].inlineData`：格式请以 `mimeType` 为准（2026-10-08 实测返回 `image/jpeg`；2026-12-26 复测 1K/2K/4K 均返回 `image/png`，1K 约 0.9 MB、2K 约 4.6 MB、4K 约 16.4 MB），`data` 是 base64，客户端不要写死 `.jpg` 后缀。保存图片时跳过带 `"thought": true` 的部分（模型思考过程中的草图）。本次测试的响应里没有出现这类部分，示例保留跳过逻辑以防上游返回。
 - `thoughtSignature` 是模型的思考签名，单次生成用不到，可以忽略。它和图片一起返回，所以响应体较大：1K 实测约 1.5～2.4 MB（`1:8`、`8:1` 实测 3.1 MB、5.4 MB），2K 约 5.8 MB，4K 约 18 MB，14 张参考图约 7 MB；请按 20 MB 以上预留内存，并设置足够的超时。
 - `usageMetadata.candidatesTokensDetails` 里 `IMAGE` 的 token 数，本次 1K 为 1120、2K 为 1680、4K 为 3780。`thoughtsTokenCount` 是思考 token 数，填 `thinkingLevel: "minimal"` 时不出现。
 
@@ -190,7 +191,7 @@ EOF
 
 ## Python 生成并保存图片
 
-这段完整代码已用 `requests==2.32.5` 真实执行，返回并保存一张 1376×768 JPEG 到 `generated-1.jpg`。
+这段完整代码已用 `requests==2.32.5` 真实执行，返回并保存一张 1376×768 JPEG 到 `generated-1.jpg`（2026-10-08 实测返回 JPEG；2026-12-26 复测 1K/2K/4K 均返回 PNG，生产代码请根据 `mimeType` 决定后缀）。
 
 ```python
 import base64
@@ -230,7 +231,7 @@ print("Saved", len(images), "image(s)")
 
 ## 使用 Google GenAI SDK
 
-谷歌官方 Python SDK 只需把地址改为便利店，并填便利店 Key。官方工具包从 `google-genai` 1.49.0 起才有 `image_size` 参数，`1.47.0` 实测会报错。这段代码已用 `google-genai==2.28.0`（需要 Python 3.10 及以上）真实执行，保存一张 2752×1536 JPEG 到 `nano-banana-1.jpg`。
+谷歌官方 Python SDK 只需把地址改为便利店，并填便利店 Key。官方工具包从 `google-genai` 1.49.0 起才有 `image_size` 参数，`1.47.0` 实测会报错。这段代码已用 `google-genai==2.28.0`（需要 Python 3.10 及以上）真实执行，保存一张 2752×1536 JPEG 到 `nano-banana-1.jpg`（2026-10-08 实测返回 JPEG；2026-12-26 复测 1K/2K/4K 均返回 PNG，生产代码请根据 `mime_type` 决定后缀）。
 
 ```python
 import os

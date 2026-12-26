@@ -30,6 +30,7 @@ api: "POST /v1beta/models/gemini-nano-banana-3:generateContent"
 - 编辑时先放一张 `inlineData` 参考图，再放文字。图片的 `data` 是文件内容的 Base64 编码，示例中的 `mimeType` 为 `image/jpeg`。
 - 放大时只传两张图片，将 `imageConfig.task` 设为 `UPSCALE`、`imageConfig.imageSize` 设为 `2K`。逐项读取结果，保存两张成图。
 - 流式示例读取以 `data:` 开头的事件，从 `candidates[].content.parts[].inlineData.data` 取图。收到事件后仍需检查图片是否完整。
+- 思考档位：2026 年 12 月 26 日实测显示，即使传入 `thinkingConfig: {"thinkingLevel": "minimal"}`，`gemini-nano-banana-3` 仍可能产生约 203～243 个思考 token（每张多扣约 0.010～0.012 余额），1K/2K/4K 均返回对应像素的 JPEG。
 
 ## Python 示例
 
